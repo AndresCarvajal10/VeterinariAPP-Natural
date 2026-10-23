@@ -1,0 +1,40 @@
+.tabs {
+  display: inline-flex;
+  gap: var(--space-1);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.segmented {
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: #e6ebea;
+}
+
+.pills {
+  gap: var(--space-2);
+}
+
+.tab {
+  padding: 0 var(--space-4);
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font-weight: 600;
+}
+
+.pills .tab[aria-selected='true'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
@@ -20,6 +21,7 @@ type Errors = Partial<Record<Field, string>>
 
 export function RegisterPage() {
   const [errors, setErrors] = useState<Errors>({})
+  const navigate = useNavigate()
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -39,7 +41,8 @@ export function RegisterPage() {
     if (!data.get('terms'))
       next.terms = 'Debes aceptar las condiciones de uso y la política de privacidad.'
     setErrors(next)
-    // Sin endpoint de registro definido: aquí se conectará la creación de cuenta.
+    // Sin endpoint de registro definido: al validar, se entra directamente al espacio del cliente.
+    if (Object.keys(next).length === 0) navigate('/inicio')
   }
 
   return (
@@ -119,7 +122,7 @@ export function RegisterPage() {
           </div>
         </div>
 
-        <Button type="submit" icon="arrowRight">
+        <Button type="submit" icon="arrowRight" block>
           Crear mi cuenta
         </Button>
         <p className={styles.note}>

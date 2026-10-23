@@ -1,0 +1,25 @@
+.card {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+}
+
+.default {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+.deep {
+  background: var(--color-primary-deep);
+  color: #fff;
+}
+
+.sand {
+  background: var(--color-sand);
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-4);
+  }
+}
