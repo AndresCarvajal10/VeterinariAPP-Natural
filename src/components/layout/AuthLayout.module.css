@@ -1,0 +1,153 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(360px, 41%) 1fr;
+  min-height: 100vh;
+}
+
+/* Hero: la foto real del diseño aún no está descargada; degradado provisional. */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-6) var(--space-6) var(--space-8);
+  color: #fff;
+  background: linear-gradient(180deg, #2d5a50 0%, #1c4a41 45%, #123f37 100%);
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 440px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.heroTitle {
+  font-size: clamp(28px, 3.3vw, 40px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.heroText {
+  font-size: 15px;
+  line-height: 1.45;
+  opacity: 0.9;
+}
+
+.heroNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: 12px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5) var(--space-6);
+}
+
+.topPrompt {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.topPrompt a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 628px;
+  margin: 0 auto;
+  padding: var(--space-6) 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 628px;
+  margin: 0 auto;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.footerLinks {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.footer a {
+  color: inherit;
+  font-weight: 400;
+}
+
+/* Tablet: el hero pasa a una cabecera compacta sobre el formulario. */
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: var(--space-5) var(--space-6);
+    gap: var(--space-4);
+  }
+
+  .heroCopy {
+    max-width: none;
+  }
+
+  .heroTitle {
+    font-size: 24px;
+  }
+
+  .heroText,
+  .heroNote {
+    display: none;
+  }
+
+  .main {
+    padding: var(--space-4) var(--space-6);
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding: var(--space-4);
+  }
+
+  .heroCopy {
+    display: none;
+  }
+
+  .main {
+    padding: var(--space-4);
+  }
+
+  .topPrompt {
+    align-self: flex-start;
+  }
+
+  .footer {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
