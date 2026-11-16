@@ -15,6 +15,9 @@ export const addDays = (iso: string, days: number) => {
 
 export const isSunday = (iso: string) => toDate(iso).getUTCDay() === 0
 
+/** Lunes de la semana de la fecha dada. */
+export const mondayOf = (iso: string) => addDays(iso, -((toDate(iso).getUTCDay() + 6) % 7))
+
 /** "Jue, 22 oct 2026" */
 export const shortDate = (iso: string) =>
   cap(fmt(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(',', ', '))

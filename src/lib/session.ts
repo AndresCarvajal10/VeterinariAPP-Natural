@@ -12,6 +12,12 @@ export interface SessionUser {
   role: Role
 }
 
+/** Personal de la clínica (veterinario o administrador): usa la zona /personal. */
+export const isStaff = (role: Role | undefined) => role === 'VETERINARIO' || role === 'ADMIN'
+
+/** Página de inicio de cada rol tras iniciar sesión. */
+export const homeFor = (role: Role | undefined) => (isStaff(role) ? '/personal/agenda' : '/inicio')
+
 export interface Session {
   token: string
   /** Momento de expiración en milisegundos (Date.now()). */

@@ -6,7 +6,7 @@ import { Checkbox } from '../../components/ui/Checkbox'
 import { Icon } from '../../components/ui/Icon'
 import { TextField } from '../../components/ui/TextField'
 import { ApiError } from '../../lib/api'
-import { getSession } from '../../lib/session'
+import { getSession, homeFor } from '../../lib/session'
 import { login } from './authApi'
 import styles from './AuthForm.module.css'
 
@@ -39,8 +39,8 @@ export function LoginPage() {
 
     setSubmitting(true)
     try {
-      await login(email, password, data.get('remember') !== null)
-      navigate('/inicio', { replace: true })
+      const session = await login(email, password, data.get('remember') !== null)
+      navigate(homeFor(session.user.role), { replace: true })
     } catch (error) {
       setFormError(error instanceof ApiError ? error.message : 'No se pudo iniciar sesión.')
       setSubmitting(false)
@@ -48,7 +48,8 @@ export function LoginPage() {
   }
 
   // Con una sesión válida no tiene sentido volver a pedir las credenciales.
-  if (!submitting && getSession()) return <Navigate to="/inicio" replace />
+  const current = getSession()
+  if (!submitting && current) return <Navigate to={homeFor(current.user.role)} replace />
 
   return (
     <AuthLayout

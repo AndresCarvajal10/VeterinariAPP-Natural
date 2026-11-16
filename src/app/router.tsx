@@ -1,14 +1,16 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
 import { AppShell } from '../components/layout/AppShell'
+import { StaffShell } from '../components/layout/StaffShell'
 import { AppointmentFormPage } from '../features/appointments/AppointmentFormPage'
 import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
+import { PetHistoryPage } from '../features/history/PetHistoryPage'
 import { HomePage } from '../features/home/HomePage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
-import { PetHistoryPage } from '../features/history/PetHistoryPage'
 import { PetsPage } from '../features/pets/PetsPage'
 import { ProfilePage } from '../features/profile/ProfilePage'
+import { AgendaPage } from '../features/staff/AgendaPage'
 import { AppDataProvider } from './AppDataContext'
 import { RequireAuth } from './RequireAuth'
 
@@ -17,9 +19,9 @@ export const router = createBrowserRouter([
   { path: '/acceso', element: <LoginPage /> },
   { path: '/registro', element: <RegisterPage /> },
   {
-    // Zona del cliente: requiere sesión y comparte el estado de citas y notificaciones.
+    // Zona del tutor (rol CLIENTE): comparte mascotas, citas y notificaciones.
     element: (
-      <RequireAuth>
+      <RequireAuth roles={['CLIENTE']}>
         <AppDataProvider>
           <Outlet />
         </AppDataProvider>
@@ -39,6 +41,19 @@ export const router = createBrowserRouter([
           { path: '/mi-perfil', element: <ProfilePage /> },
         ],
       },
+    ],
+  },
+  {
+    // Zona del personal (veterinarios y administración).
+    path: '/personal',
+    element: (
+      <RequireAuth roles={['VETERINARIO', 'ADMIN']}>
+        <StaffShell />
+      </RequireAuth>
+    ),
+    children: [
+      { index: true, element: <Navigate to="agenda" replace /> },
+      { path: 'agenda', element: <AgendaPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/acceso" replace /> },
