@@ -209,3 +209,31 @@
     gap: 2px;
   }
 }
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-heading);
+}
+
+.liveDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.open {
+  background: #2e9e6b;
+}
+
+.connecting {
+  background: #d9a441;
+}
+
+.closed {
+  background: var(--color-danger);
+}

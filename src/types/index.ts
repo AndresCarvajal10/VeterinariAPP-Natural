@@ -63,12 +63,20 @@ export type NotificationKind = 'cita' | 'cuidado'
 export interface AppNotification {
   id: string
   kind: NotificationKind
-  icon: 'calendarClock' | 'calendarCheck' | 'edit' | 'checkCircle' | 'calendarX' | 'heart'
+  icon:
+    | 'calendarClock'
+    | 'calendarCheck'
+    | 'calendarPlus'
+    | 'edit'
+    | 'checkCircle'
+    | 'calendarX'
+    | 'heart'
   title: string
   body: string
   /** Etiqueta de hora ya formateada, ej. "Hoy · 08:30" */
   timeLabel: string
-  group: 'hoy' | 'semana'
+  /** ahora: recibidas en vivo; hoy: citas de hoy; proximas: próximas citas; recientes: cambios pasados. */
+  group: 'ahora' | 'hoy' | 'proximas' | 'recientes'
   read: boolean
   action?: { label: string; to?: string; href?: string }
 }

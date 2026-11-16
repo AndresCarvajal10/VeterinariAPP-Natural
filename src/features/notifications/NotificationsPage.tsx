@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppData } from '../../app/AppDataContext'
+import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Icon } from '../../components/ui/Icon'
-import { LinkButton } from '../../components/ui/LinkButton'
 import { Tabs } from '../../components/ui/Tabs'
-import { Toggle } from '../../components/ui/Toggle'
-import { useSession } from '../../app/SessionContext'
 import type { AppNotification } from '../../types'
+import { dayAndMonth, todayIso } from '../../utils/date'
+import { joinNames } from '../../utils/text'
 import styles from './NotificationsPage.module.css'
 
 type Filter = 'todas' | 'sin-leer' | 'citas' | 'cuidados'
@@ -21,33 +21,54 @@ const matches: Record<Filter, (n: AppNotification) => boolean> = {
   cuidados: (n) => n.kind === 'cuidado',
 }
 
-const groups = [
-  { id: 'hoy', label: 'Hoy · 22 de octubre' },
-  { id: 'semana', label: 'Esta semana' },
-] as const
+const LIVE_LABEL = {
+  open: 'Conectado: te avisamos al momento.',
+  connecting: 'Conectando los avisos en tiempo real…',
+  closed: 'Avisos en tiempo real no disponibles. Recarga la página para reintentar.',
+} as const
 
 export function NotificationsPage() {
-  const { notifications, unreadCount, markAllRead } = useAppData()
+  const {
+    notifications,
+    unreadCount,
+    markAllRead,
+    liveStatus,
+    pets,
+    appointmentsStatus,
+    appointmentsError,
+    reloadAppointments,
+  } = useAppData()
   const { tutor } = useSession()
   const [filter, setFilter] = useState<Filter>('todas')
-  const [prefs, setPrefs] = useState({ reminders: true, confirmations: true, tips: false })
-  const [saved, setSaved] = useState(false)
+  const today = todayIso()
+
+  const groups = [
+    { id: 'ahora', label: 'Recibidas ahora' },
+    { id: 'hoy', label: `Hoy · ${dayAndMonth(today)}` },
+    { id: 'proximas', label: 'Próximas citas' },
+    { id: 'recientes', label: 'Cambios recientes' },
+  ] as const
 
   const count = (f: Filter) => notifications.filter(matches[f]).length
   const visible = notifications.filter(matches[filter])
-
-  const updatePref = (key: keyof typeof prefs) => (value: boolean) => {
-    setPrefs((p) => ({ ...p, [key]: value }))
-    setSaved(false)
-  }
+  const petNames = joinNames(pets.map((p) => p.name))
 
   return (
     <>
       <PageHeader
         title="Sus cuidados, siempre al día."
-        subtitle="Recordatorios y novedades de Luna y Nube, en un solo lugar."
+        subtitle={
+          petNames
+            ? `Recordatorios y novedades de ${petNames}, en un solo lugar.`
+            : 'Recordatorios y novedades de tus mascotas, en un solo lugar.'
+        }
         action={
-          <Button variant="secondary" icon="doubleCheck" onClick={markAllRead}>
+          <Button
+            variant="secondary"
+            icon="doubleCheck"
+            onClick={markAllRead}
+            disabled={unreadCount === 0}
+          >
             Marcar todas como leídas
           </Button>
         }
@@ -70,7 +91,22 @@ export function NotificationsPage() {
             />
           </div>
 
-          {visible.length === 0 && <p className={styles.empty}>No hay notificaciones aquí.</p>}
+          {appointmentsStatus === 'loading' && (
+            <p className={styles.empty} role="status">
+              Cargando tus novedades…
+            </p>
+          )}
+          {appointmentsStatus === 'error' && (
+            <p className={styles.empty} role="alert">
+              {appointmentsError}{' '}
+              <Button variant="secondary" onClick={() => void reloadAppointments()}>
+                Reintentar
+              </Button>
+            </p>
+          )}
+          {appointmentsStatus === 'ready' && visible.length === 0 && (
+            <p className={styles.empty}>No hay notificaciones aquí.</p>
+          )}
 
           {groups.map((group) => {
             const items = visible.filter((n) => n.group === group.id)
@@ -103,10 +139,12 @@ export function NotificationsPage() {
             )
           })}
 
-          <p className={styles.end}>
-            <Icon name="checkCircle" size={14} />
-            Estas son todas tus novedades de esta semana.
-          </p>
+          {visible.length > 0 && (
+            <p className={styles.end}>
+              <Icon name="checkCircle" size={14} />
+              Estas son todas tus novedades.
+            </p>
+          )}
         </Card>
 
         <aside className={styles.side}>
@@ -114,36 +152,31 @@ export function NotificationsPage() {
             <Icon name="bell" size={22} />
             <h2>Lo importante, cerca.</h2>
             <p>
-              Tienes {unreadCount} novedades sin leer sobre el bienestar de tus mascotas.
+              {unreadCount === 0
+                ? 'Estás al día: no tienes novedades sin leer.'
+                : `Tienes ${unreadCount} ${unreadCount === 1 ? 'novedad' : 'novedades'} sin leer sobre el bienestar de tus mascotas.`}
             </p>
             <hr />
-            <small>Solo información de Luna y Nube.</small>
+            <small>
+              {petNames ? `Solo información de ${petNames}.` : 'Solo información de tus mascotas.'}
+            </small>
           </Card>
 
+          {/* El backend aún no guarda preferencias ni envía correos: se explica cómo funcionan los avisos. */}
           <Card className={styles.prefs}>
-            <h2>A tu manera</h2>
-            <p className={styles.muted}>Elige cómo acompañarte entre visitas.</p>
-            <Toggle
-              label="Recordatorios de citas"
-              checked={prefs.reminders}
-              onChange={updatePref('reminders')}
-            />
-            <Toggle
-              label="Confirmaciones por email"
-              checked={prefs.confirmations}
-              onChange={updatePref('confirmations')}
-            />
-            <Toggle
-              label="Consejos de cuidado"
-              checked={prefs.tips}
-              onChange={updatePref('tips')}
-            />
+            <h2>Cómo te avisamos</h2>
+            <p className={styles.live}>
+              <span className={`${styles.liveDot} ${styles[liveStatus]}`} aria-hidden="true" />
+              {LIVE_LABEL[liveStatus]}
+            </p>
+            <p className={styles.muted}>
+              Mientras tengas Vetalia abierto, te avisamos al momento cuando se registra una cita
+              para tus mascotas. Los recordatorios se basan en tus citas de las próximas dos
+              semanas.
+            </p>
             <hr />
             <p className={styles.muted}>Correo de contacto</p>
             <strong className={styles.email}>{tutor.email}</strong>
-            <LinkButton onClick={() => setSaved(true)}>
-              {saved ? 'Preferencias guardadas' : 'Guardar preferencias'}
-            </LinkButton>
           </Card>
 
           <p className={styles.privacy}>

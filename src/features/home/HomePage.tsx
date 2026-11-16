@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../../components/ui/Icon'
 import { LinkButton } from '../../components/ui/LinkButton'
 import { PetAvatar } from '../../components/ui/PetAvatar'
 import { CLINIC, CLINIC_HOURS, CLINIC_PHONE } from '../../data/mock'
+import { joinNames } from '../../utils/text'
 import { dayAndMonth, dayNumber, monthAbbr, todayIso, weekdayLong } from '../../utils/date'
 import { byDateAsc, isUpcoming, STATUS_BADGE } from '../appointments/status'
 import styles from './HomePage.module.css'
@@ -20,10 +21,6 @@ interface QuickAction {
   to?: string
   href?: string
 }
-
-/** "Luna", "Luna y Nube", "Luna, Nube y Coco". */
-const joinNames = (names: string[]) =>
-  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`
 
 export function HomePage() {
   const {

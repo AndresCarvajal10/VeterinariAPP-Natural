@@ -9,6 +9,9 @@ export const SESSION_EXPIRED_PATH = '/acceso?sesion=expirada'
  */
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
+/** URL completa de un endpoint (para EventSource, que no pasa por apiRequest). */
+export const apiUrl = (path: string) => `${API_URL}${path}`
+
 const OK_CODE = '0000'
 const GENERIC_ERROR = 'No pudimos completar la solicitud. Inténtalo de nuevo en unos minutos.'
 

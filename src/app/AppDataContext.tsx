@@ -7,12 +7,23 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { initialNotifications } from '../data/mock'
 import { listAppointments } from '../features/appointments/appointmentsApi'
+import {
+  buildAppointmentNotifications,
+  liveAppointmentNotification,
+  loadReadIds,
+  saveReadIds,
+  type AppointmentCreatedEvent,
+} from '../features/notifications/notifications'
 import { listPets } from '../features/pets/petsApi'
-import { ApiError } from '../lib/api'
+import { ApiError, apiUrl } from '../lib/api'
+import { getSession } from '../lib/session'
 import type { AppNotification, Appointment, Pet } from '../types'
+import { todayIso } from '../utils/date'
 import { useSession } from './SessionContext'
+
+/** Estado de la conexión de notificaciones en tiempo real (SSE). */
+export type LiveStatus = 'connecting' | 'open' | 'closed'
 
 export type LoadStatus = 'loading' | 'ready' | 'error'
 
@@ -43,6 +54,10 @@ interface AppData {
   notifications: AppNotification[]
   unreadCount: number
   markAllRead: () => void
+  liveStatus: LiveStatus
+  /** Última notificación recibida en vivo, para mostrarla como aviso emergente. */
+  toast: AppNotification | null
+  dismissToast: () => void
 }
 
 const AppDataContext = createContext<AppData | null>(null)
@@ -91,12 +106,12 @@ function useRemoteList<T>(load: () => Promise<T[]>, fallbackError: string) {
 }
 
 /**
- * Estado compartido de la zona del cliente. Mascotas y citas vienen de la API; las
- * notificaciones siguen siendo datos de ejemplo hasta integrar el canal en tiempo real.
+ * Estado compartido de la zona del cliente: mascotas, citas y notificaciones. Las notificaciones
+ * combinan los avisos recibidos en vivo (SSE) con avisos generados a partir de las citas, porque
+ * el backend no las guarda.
  */
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const { clientId } = useSession()
-  const [notifications, setNotifications] = useState(initialNotifications)
 
   const loadPets = useCallback(() => listPets(clientId), [clientId])
   const loadAppointments = useCallback(() => listAppointments(clientId), [clientId])
@@ -106,30 +121,93 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     'No pudimos cargar tus citas.',
   )
 
-  const value = useMemo<AppData>(
-    () => ({
+  const [live, setLive] = useState<AppNotification[]>([])
+  const [liveStatus, setLiveStatus] = useState<LiveStatus>('connecting')
+  const [toast, setToast] = useState<AppNotification | null>(null)
+  const [readIds, setReadIds] = useState(() => loadReadIds(clientId))
+  const dismissToast = useCallback(() => setToast(null), [])
+
+  // Canal en tiempo real. EventSource no admite encabezados, así que el token va en la URL
+  // (así lo exige el backend). Se reconecta solo si la conexión se corta.
+  useEffect(() => {
+    const token = getSession()?.token
+    if (!token) return
+    const source = new EventSource(
+      apiUrl(`/integrador/notifications/connection?token=${encodeURIComponent(token)}`),
+    )
+    source.addEventListener('open', () => setLiveStatus('open'))
+    source.addEventListener('cita-creada', (event) => {
+      let data: AppointmentCreatedEvent
+      try {
+        data = JSON.parse((event as MessageEvent<string>).data) as AppointmentCreatedEvent
+      } catch {
+        return
+      }
+      const notification = liveAppointmentNotification(data)
+      setLive((list) => [notification, ...list])
+      setToast(notification)
+      // La cita puede haberla creado el personal: se refresca la lista.
+      void reloadAppointments()
+    })
+    source.addEventListener('error', () => {
+      // Sin sesión (cerrada o vencida) no tiene sentido seguir reintentando.
+      if (!getSession()) source.close()
+      setLiveStatus(source.readyState === EventSource.CLOSED ? 'closed' : 'connecting')
+    })
+    return () => source.close()
+  }, [clientId, reloadAppointments])
+
+  const value = useMemo<AppData>(() => {
+    const petById: AppData['petById'] = (id, fallbackName) =>
+      pets.items.find((p) => p.id === id) ?? {
+        id,
+        name: fallbackName || 'Tu mascota',
+        breed: '',
+        age: '',
+      }
+    const notifications = [
+      ...live,
+      ...buildAppointmentNotifications(
+        appointments.items,
+        (a) => petById(a.petId, a.petName).name,
+        todayIso(),
+      ),
+    ].map((n) => ({ ...n, read: readIds.has(n.id) }))
+
+    return {
       pets: pets.items.filter((p) => p.active !== false),
       allPets: pets.items,
       petsStatus: pets.status,
       petsError: pets.error,
       reloadPets,
-      petById: (id, fallbackName) =>
-        pets.items.find((p) => p.id === id) ?? {
-          id,
-          name: fallbackName || 'Tu mascota',
-          breed: '',
-          age: '',
-        },
+      petById,
       appointments: appointments.items,
       appointmentsStatus: appointments.status,
       appointmentsError: appointments.error,
       reloadAppointments,
       notifications,
       unreadCount: notifications.filter((n) => !n.read).length,
-      markAllRead: () => setNotifications((list) => list.map((n) => ({ ...n, read: true }))),
-    }),
-    [pets, reloadPets, appointments, reloadAppointments, notifications],
-  )
+      markAllRead: () => {
+        const next = new Set([...readIds, ...notifications.map((n) => n.id)])
+        saveReadIds(clientId, next)
+        setReadIds(next)
+      },
+      liveStatus,
+      toast,
+      dismissToast,
+    }
+  }, [
+    clientId,
+    pets,
+    reloadPets,
+    appointments,
+    reloadAppointments,
+    live,
+    liveStatus,
+    toast,
+    dismissToast,
+    readIds,
+  ])
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
 }
