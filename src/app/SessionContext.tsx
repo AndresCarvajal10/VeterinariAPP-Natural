@@ -1,6 +1,6 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { clearSession, type SessionUser } from '../lib/session'
+import { clearSession, updateSessionUser, type SessionUser } from '../lib/session'
 import type { Tutor } from '../types'
 
 interface SessionData {
@@ -10,20 +10,28 @@ interface SessionData {
   clientId: number
   /** Datos del usuario con la forma que usan las pantallas. */
   tutor: Tutor
+  /** Actualiza los datos del usuario (p. ej. tras editar el perfil) en pantalla y en la sesión. */
+  updateUser: (changes: Partial<SessionUser>) => void
   logout: () => void
 }
 
 const SessionContext = createContext<SessionData | null>(null)
 
 /** Se monta dentro de RequireAuth, así que siempre hay un usuario con sesión. */
-export function SessionProvider({ user, children }: { user: SessionUser; children: ReactNode }) {
+export function SessionProvider({ user: initialUser, children }: { user: SessionUser; children: ReactNode }) {
   const navigate = useNavigate()
+  const [user, setUser] = useState(initialUser)
 
   const value = useMemo<SessionData>(
     () => ({
       user,
       clientId: Number(user.idClient),
       tutor: { firstName: user.name, lastName: user.lastName, email: user.email },
+      updateUser: (changes) => {
+        const next = { ...user, ...changes }
+        updateSessionUser(next)
+        setUser(next)
+      },
       logout: () => {
         clearSession()
         navigate('/acceso', { replace: true })

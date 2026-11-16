@@ -29,7 +29,8 @@ There is no test runner configured. `pnpm build` is the type-check gate; `tsconf
 - `GET /agendaCita/list` includes `mascotaId`, `mascotaNombre`, `medicoId` and `nombreVeterinario` (vet fields `null` when unassigned), so no per-appointment detail request is needed. Use `petById(a.petId, a.petName)` so the appointment's own pet name is the fallback.
 - The backend answers "no pets"/"no appointments" with an error (code `6615` + message) instead of an empty list; `listPets`/`listAppointments` map those messages to `[]`.
 - Dates: use `todayIso()`/`nowTime()` from `utils/date.ts` (real local date); send `toApiDate`/`toApiTime` (`yyyyMMdd`/`HHmmss`), parse with `fromApiDate`/`fromApiTime`.
-- `/mis-mascotas` (pets CRUD) has no Figma design; it reuses the existing components and the generic `components/ui/Dialog`.
+- `/mis-mascotas` (pets CRUD) and `/mi-perfil` (profile, `features/profile`) have no Figma design; they reuse the existing components and the generic `components/ui/Dialog`.
+- **Profile email is read-only on purpose:** web users log in with their email as `username`, and `PUT /clients/{id}` updates `email` but not `username`, so changing it would break login. The form re-sends the current email. After saving, `useSession().updateUser` refreshes the header and the stored session.
 - `src/features/<feature>/` — feature-scoped pages, styles and logic (e.g. `features/auth/` holds `LoginPage`, `RegisterPage`, a shared `AuthForm.module.css`, and `validation.ts`).
 - `src/components/ui/` — reusable presentational primitives (`Button`, `TextField`, `Checkbox`, `Logo`, `Icon`), each with a co-located `*.module.css`.
 - `src/components/layout/` — page shells. `AuthLayout` provides the hero side panel, the top-right prompt/link, and the footer; auth pages pass their form as children.

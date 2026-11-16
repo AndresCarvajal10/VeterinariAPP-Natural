@@ -50,6 +50,18 @@ export function saveSession(session: Session, remember: boolean) {
   }
 }
 
+/** Actualiza los datos del usuario guardados en la sesión, en el mismo almacenamiento. */
+export function updateSessionUser(user: SessionUser) {
+  try {
+    for (const storage of [localStorage, sessionStorage]) {
+      const session = read(storage)
+      if (session) storage.setItem(KEY, JSON.stringify({ ...session, user }))
+    }
+  } catch {
+    // Sin almacenamiento disponible: el cambio solo dura esta visita.
+  }
+}
+
 export function clearSession() {
   try {
     localStorage.removeItem(KEY)

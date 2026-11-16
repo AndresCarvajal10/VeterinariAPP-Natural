@@ -147,6 +147,10 @@ function UserMenu({ initials, name, email, onLogout }: UserMenuProps) {
             <strong>{name}</strong>
             <small>{email}</small>
           </div>
+          <Link to="/mi-perfil" className={styles.menuItem} onClick={() => setOpen(false)}>
+            <Icon name="edit" size={16} />
+            Mi perfil
+          </Link>
           <Link to="/mis-mascotas" className={styles.menuItem} onClick={() => setOpen(false)}>
             <Icon name="paw" size={16} />
             Mis mascotas
