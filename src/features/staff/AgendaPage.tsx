@@ -56,7 +56,8 @@ export function AgendaPage() {
   const [vets, setVets] = useState<Vet[]>([])
   const [statuses, setStatuses] = useState<StatusOption[]>([])
   const [selectorsError, setSelectorsError] = useState('')
-  const [vetId, setVetId] = useState('')
+  // Al volver de crear una cita, la agenda abre en el veterinario de esa cita (?medico=).
+  const [vetId, setVetId] = useState(() => searchParams.get('medico') ?? '')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos')
   const [search, setSearch] = useState('')
   const [week, setWeek] = useState<WeekState>({ status: 'loading' })
@@ -152,6 +153,11 @@ export function AgendaPage() {
       <PageHeader
         title="Agenda de citas"
         subtitle="Cada paciente, su momento. Organiza las visitas de la clínica."
+        action={
+          <ButtonLink to="/personal/citas/nueva" icon="plus">
+            Nueva cita
+          </ButtonLink>
+        }
       />
 
       <div className={styles.dateBar}>
