@@ -18,7 +18,7 @@ interface AppointmentCardProps {
 export function AppointmentCard({ appointment, onCancel }: AppointmentCardProps) {
   const { petById } = useAppData()
   const { tutor } = useSession()
-  const pet = petById(appointment.petId)
+  const pet = petById(appointment.petId, appointment.petName)
   const badge = STATUS_BADGE[appointment.status]
   const editable = isUpcoming(appointment, todayIso())
   const petInfo = [pet.breed, pet.age, appointment.vetName].filter(Boolean).join(' · ')

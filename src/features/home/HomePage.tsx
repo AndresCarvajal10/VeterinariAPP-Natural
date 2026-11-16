@@ -91,11 +91,11 @@ export function HomePage() {
               <Badge tone="onDark">{STATUS_BADGE[next.status].label}</Badge>
             </div>
             <div className={styles.heroBody}>
-              <PetAvatar name={petById(next.petId).name} size={100} />
+              <PetAvatar name={petById(next.petId, next.petName).name} size={100} />
               <div>
                 <h2 className={styles.heroTitle}>Un pequeño gesto, mucha protección.</h2>
                 <p className={styles.heroSub}>
-                  {[petById(next.petId).name, next.reason, next.vetName].filter(Boolean).join(' · ')}
+                  {[petById(next.petId, next.petName).name, next.reason, next.vetName].filter(Boolean).join(' · ')}
                 </p>
               </div>
             </div>
@@ -217,7 +217,7 @@ export function HomePage() {
               </span>
               <div className={styles.calendarText}>
                 <strong>
-                  {petById(following.petId).name} · {following.reason}
+                  {petById(following.petId, following.petName).name} · {following.reason}
                 </strong>
                 <p className={styles.muted}>
                   {[weekdayLong(following.date), following.start, following.vetName]

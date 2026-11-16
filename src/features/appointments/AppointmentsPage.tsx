@@ -64,7 +64,7 @@ export function AppointmentsPage() {
       {todays && (
         <div className={styles.banner}>
           <Banner icon="heartPulse">
-            Hoy nos vemos con {petById(todays.petId).name} a las {todays.start}. Trae su cartilla
+            Hoy nos vemos con {petById(todays.petId, todays.petName).name} a las {todays.start}. Trae su cartilla
             sanitaria y llega unos 10 minutos antes.
           </Banner>
         </div>

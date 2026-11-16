@@ -29,7 +29,7 @@ export function CancelDialog({ appointment, onClose }: CancelDialogProps) {
   const [error, setError] = useState('')
   const { petById, reloadAppointments } = useAppData()
   const { tutor, clientId } = useSession()
-  const pet = petById(appointment.petId)
+  const pet = petById(appointment.petId, appointment.petName)
 
   const confirm = async () => {
     setBusy(true)

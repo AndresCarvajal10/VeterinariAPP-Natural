@@ -27,10 +27,13 @@ export interface Appointment {
   id: string
   /** Código visible, ej. "#VT-261022-15" */
   code: string
-  /** Vacío si el backend no pudo devolver el detalle de la cita. */
   petId: string
+  /** Nombre de la mascota según la cita (sirve si la mascota no está en la lista del cliente). */
+  petName: string
   /** Motivo de la cita (campo `descripcion` del backend). */
   reason: string
+  /** Vacíos si la cita no tiene veterinario asignado. */
+  vetId: string
   vetName: string
   /** ISO local: YYYY-MM-DD */
   date: string

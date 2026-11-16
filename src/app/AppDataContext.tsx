@@ -31,8 +31,11 @@ interface AppData {
   petsStatus: LoadStatus
   petsError: string
   reloadPets: () => Promise<void>
-  /** Busca una mascota del cliente; si no la encuentra devuelve un marcador genérico. */
-  petById: (id: string) => Pet
+  /**
+   * Busca una mascota del cliente. Si no está en la lista, devuelve un marcador con
+   * `fallbackName` (p. ej. el nombre que trae la cita) o "Tu mascota".
+   */
+  petById: (id: string, fallbackName?: string) => Pet
   appointments: Appointment[]
   appointmentsStatus: LoadStatus
   appointmentsError: string
@@ -44,7 +47,6 @@ interface AppData {
 
 const AppDataContext = createContext<AppData | null>(null)
 
-const UNKNOWN_PET: Omit<Pet, 'id'> = { name: 'Tu mascota', breed: '', age: '' }
 
 /**
  * Carga una lista de la API al montar y ofrece `reload`. Los setState ocurren en callbacks
@@ -93,14 +95,11 @@ function useRemoteList<T>(load: () => Promise<T[]>, fallbackError: string) {
  * notificaciones siguen siendo datos de ejemplo hasta integrar el canal en tiempo real.
  */
 export function AppDataProvider({ children }: { children: ReactNode }) {
-  const { clientId, user } = useSession()
+  const { clientId } = useSession()
   const [notifications, setNotifications] = useState(initialNotifications)
 
   const loadPets = useCallback(() => listPets(clientId), [clientId])
-  const loadAppointments = useCallback(
-    () => listAppointments(clientId, user.username),
-    [clientId, user.username],
-  )
+  const loadAppointments = useCallback(() => listAppointments(clientId), [clientId])
   const [pets, reloadPets] = useRemoteList(loadPets, 'No pudimos cargar tus mascotas.')
   const [appointments, reloadAppointments] = useRemoteList(
     loadAppointments,
@@ -114,7 +113,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       petsStatus: pets.status,
       petsError: pets.error,
       reloadPets,
-      petById: (id) => pets.items.find((p) => p.id === id) ?? { id, ...UNKNOWN_PET },
+      petById: (id, fallbackName) =>
+        pets.items.find((p) => p.id === id) ?? {
+          id,
+          name: fallbackName || 'Tu mascota',
+          breed: '',
+          age: '',
+        },
       appointments: appointments.items,
       appointmentsStatus: appointments.status,
       appointmentsError: appointments.error,

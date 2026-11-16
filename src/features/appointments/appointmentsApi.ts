@@ -9,20 +9,17 @@ export const APPOINTMENT_MINUTES = 30
 
 const NO_APPOINTMENTS_MESSAGE = 'El usuario no tiene citas agendadas'
 
-/** Elemento de GET /agendaCita/list. */
+/** Elemento de GET /agendaCita/list (incluye la mascota y el veterinario de cada cita). */
 interface ApiAppointment {
   agendaCitaId: number
-  /** La lista lo incluye pero, por ahora, siempre llega en 0. */
-  mascotaId?: number
   descripcion: string | null
   fechaInicio: string
   horaInicio: string
   estado: string | null
-}
-
-/** GET /agendaCita/AnAppointment/details: la cita más su mascota y su veterinario. */
-interface ApiAppointmentDetail extends ApiAppointment {
-  mascotaId: number
+  mascotaId: number | null
+  mascotaNombre: string | null
+  /** null si la cita no tiene veterinario. */
+  medicoId: number | null
   nombreVeterinario: string | null
 }
 
@@ -30,7 +27,7 @@ interface ApiSelectors {
   selectorVeterinarians: { idVeterinarian: number; nombre: string }[] | null
 }
 
-/** Datos para agendar o reprogramar. */
+/** Datos para agendar una cita. */
 export interface AppointmentInput {
   petId: string
   vetId: string
@@ -41,15 +38,17 @@ export interface AppointmentInput {
   time: string
 }
 
-function toAppointment(a: ApiAppointment, detail?: ApiAppointmentDetail): Appointment {
+function toAppointment(a: ApiAppointment): Appointment {
   const date = fromApiDate(a.fechaInicio)
   const start = fromApiTime(a.horaInicio)
   return {
     id: String(a.agendaCitaId),
     code: `#VT-${toApiDate(date).slice(2)}-${a.agendaCitaId}`,
-    petId: String(detail?.mascotaId || a.mascotaId || '') || '',
+    petId: a.mascotaId ? String(a.mascotaId) : '',
+    petName: a.mascotaNombre?.trim() || '',
     reason: a.descripcion?.trim() || 'Consulta',
-    vetName: detail?.nombreVeterinario?.trim() || '',
+    vetId: a.medicoId ? String(a.medicoId) : '',
+    vetName: a.nombreVeterinario?.trim() || '',
     date,
     start,
     end: addMinutes(start, APPOINTMENT_MINUTES),
@@ -58,36 +57,17 @@ function toAppointment(a: ApiAppointment, detail?: ApiAppointmentDetail): Appoin
   }
 }
 
-/**
- * Citas del cliente. La lista del backend no trae la mascota ni el veterinario, así que se pide
- * el detalle de cada cita en paralelo. Si el detalle de una falla, la cita se muestra igual.
- */
-export async function listAppointments(clientId: number, username: string): Promise<Appointment[]> {
-  let list: ApiAppointment[]
+export async function listAppointments(clientId: number): Promise<Appointment[]> {
   try {
     const res = await apiRequest<ApiEnvelope<ApiAppointment[] | null>>('/integrador/agendaCita/list', {
       query: { idClient: clientId },
     })
-    list = res.responseObj ?? []
+    return (res.responseObj ?? []).map(toAppointment)
   } catch (error) {
     // El backend responde con error, no con una lista vacía, cuando no hay citas.
     if (error instanceof ApiError && error.message === NO_APPOINTMENTS_MESSAGE) return []
     throw error
   }
-
-  return Promise.all(
-    list.map(async (a) => {
-      try {
-        const res = await apiRequest<ApiEnvelope<ApiAppointmentDetail>>(
-          '/integrador/agendaCita/AnAppointment/details',
-          { query: { idAppointment: a.agendaCitaId, idClient: clientId, username } },
-        )
-        return toAppointment(a, res.responseObj)
-      } catch {
-        return toAppointment(a)
-      }
-    }),
-  )
 }
 
 export async function scheduleAppointment(clientId: number, input: AppointmentInput): Promise<void> {

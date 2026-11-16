@@ -95,14 +95,18 @@ function AppointmentForm({ appointment }: { appointment?: Appointment }) {
       )
   }, [clientId])
 
-  // Al reprogramar, el valor '' significa "mantener el veterinario actual" (no se envía
+  // Al reprogramar se preselecciona el veterinario de la cita. Si la cita no tiene uno, o ya no
+  // está en la lista de activos, se ofrece "mantener el actual" con valor '' (no se envía
   // medicoId). Al reservar, se propone el primero de la lista.
-  const selectedVetId = vetId ?? (appointment ? '' : (vets[0]?.id ?? ''))
+  const currentVetListed = Boolean(appointment?.vetId && vets.some((v) => v.id === appointment.vetId))
+  const offerKeepVet = editing && !currentVetListed
+  const selectedVetId =
+    vetId ?? (appointment ? (currentVetListed ? appointment.vetId : '') : (vets[0]?.id ?? ''))
   const vetName =
     vets.find((v) => v.id === selectedVetId)?.name ??
     (appointment ? appointment.vetName || 'El mismo veterinario' : '')
 
-  const pet: Pet = petById(petId)
+  const pet: Pet = petById(petId, appointment?.petName)
   const service = services.find((s) => s.id === serviceId) ?? services[0]
   const reason = appointment
     ? appointment.reason
@@ -229,7 +233,7 @@ function AppointmentForm({ appointment }: { appointment?: Appointment }) {
                   disabled={vets.length === 0 && !editing}
                   onChange={(e) => setVetId(e.target.value)}
                 >
-                  {editing ? (
+                  {offerKeepVet ? (
                     <option value="">
                       Mantener {appointment?.vetName || 'el veterinario actual'}
                     </option>
