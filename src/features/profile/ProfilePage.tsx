@@ -1,19 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Icon } from '../../components/ui/Icon'
-import { TextField } from '../../components/ui/TextField'
 import { ApiError } from '../../lib/api'
 import { fromApiDate, longDate } from '../../utils/date'
-import { getProfile, updateProfile, type Profile } from './profileApi'
+import { ClientForm } from './ClientForm'
+import { getProfile, type Profile } from './profileApi'
 import styles from './ProfilePage.module.css'
-
-type Field = 'nombre' | 'apellido' | 'telefono' | 'direccion'
-type Errors = Partial<Record<Field, string>>
-
-const MAX_LENGTH = 100
 
 export function ProfilePage() {
   const { clientId } = useSession()
@@ -63,120 +58,24 @@ export function ProfilePage() {
 }
 
 function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (p: Profile) => void }) {
-  const { clientId, updateUser } = useSession()
-  const [errors, setErrors] = useState<Errors>({})
-  const [formError, setFormError] = useState('')
-  const [saved, setSaved] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const get = (name: Field) => String(data.get(name) ?? '').trim()
-
-    const next: Errors = {}
-    if (!get('nombre')) next.nombre = 'Introduce tu nombre.'
-    if (!get('apellido')) next.apellido = 'Introduce tus apellidos.'
-    if (!get('telefono')) next.telefono = 'Introduce tu teléfono.'
-    if (!get('direccion')) next.direccion = 'Introduce tu dirección.'
-    setErrors(next)
-    setFormError('')
-    setSaved(false)
-    if (Object.keys(next).length) return
-
-    setSaving(true)
-    try {
-      // El correo no se edita: es el usuario con el que se inicia sesión y el backend no lo
-      // actualiza al cambiar el email. Se envía el mismo.
-      const updated = await updateProfile(clientId, {
-        nombre: get('nombre'),
-        apellido: get('apellido'),
-        telefono: get('telefono'),
-        direccion: get('direccion'),
-        email: profile.email,
-      })
-      onSaved(updated)
-      updateUser({
-        name: updated.nombre,
-        lastName: updated.apellido,
-        phone: updated.telefono,
-        addres: updated.direccion,
-      })
-      setSaved(true)
-    } catch (error) {
-      setFormError(error instanceof ApiError ? error.message : 'No pudimos guardar tus datos.')
-    } finally {
-      setSaving(false)
-    }
-  }
+  const { updateUser } = useSession()
 
   return (
     <div className={styles.layout}>
       <Card>
-        <form className={styles.form} onSubmit={handleSubmit} noValidate onChange={() => setSaved(false)}>
-          <div className={styles.row}>
-            <TextField
-              label="Nombre *"
-              name="nombre"
-              autoComplete="given-name"
-              defaultValue={profile.nombre}
-              maxLength={MAX_LENGTH}
-              error={errors.nombre}
-            />
-            <TextField
-              label="Apellidos *"
-              name="apellido"
-              autoComplete="family-name"
-              defaultValue={profile.apellido}
-              maxLength={MAX_LENGTH}
-              error={errors.apellido}
-            />
-          </div>
-          <TextField
-            label="Teléfono móvil *"
-            name="telefono"
-            type="tel"
-            icon="phone"
-            autoComplete="tel"
-            defaultValue={profile.telefono}
-            maxLength={MAX_LENGTH}
-            error={errors.telefono}
-          />
-          <TextField
-            label="Dirección *"
-            name="direccion"
-            autoComplete="street-address"
-            defaultValue={profile.direccion}
-            maxLength={MAX_LENGTH}
-            error={errors.direccion}
-          />
-
-          <div className={styles.fixed}>
-            <span>Correo electrónico</span>
-            <strong>
-              <Icon name="mail" size={16} />
-              {profile.email}
-            </strong>
-            <small>Es tu usuario para iniciar sesión, por eso no se puede cambiar desde aquí.</small>
-          </div>
-
-          {formError && (
-            <p className={styles.formError} role="alert">
-              {formError}
-            </p>
-          )}
-          {saved && (
-            <p className={styles.saved} role="status">
-              <Icon name="checkCircle" size={16} /> Tus datos se han guardado.
-            </p>
-          )}
-
-          <div className={styles.actions}>
-            <Button type="submit" icon="check" disabled={saving}>
-              {saving ? 'Guardando…' : 'Guardar cambios'}
-            </Button>
-          </div>
-        </form>
+        <ClientForm
+          profile={profile}
+          onSaved={(updated) => {
+            onSaved(updated)
+            // La cabecera y la sesión guardada muestran el nombre nuevo sin volver a entrar.
+            updateUser({
+              name: updated.nombre,
+              lastName: updated.apellido,
+              phone: updated.telefono,
+              addres: updated.direccion,
+            })
+          }}
+        />
       </Card>
 
       <aside className={styles.side}>

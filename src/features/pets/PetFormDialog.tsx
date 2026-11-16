@@ -1,6 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { useAppData } from '../../app/AppDataContext'
-import { useSession } from '../../app/SessionContext'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Select } from '../../components/ui/Select'
@@ -11,10 +9,14 @@ import { addPet, GENDERS, updatePet, type Breed } from './petsApi'
 import styles from './PetsPage.module.css'
 
 interface PetFormDialogProps {
+  /** Dueño de la mascota (el propio tutor, o el que elige el personal). */
+  clientId: number
   /** Si se pasa, se edita esa mascota; si no, se registra una nueva. */
   pet?: Pet
   breeds: Breed[]
   breedsError: string
+  /** Se llama tras guardar (p. ej. para recargar la lista) y antes de cerrar. */
+  onSaved: () => Promise<void> | void
   onClose: () => void
 }
 
@@ -24,9 +26,14 @@ type Errors = Partial<Record<Field, string>>
 const MAX_NAME = 50
 const MAX_AGE = 40
 
-export function PetFormDialog({ pet, breeds, breedsError, onClose }: PetFormDialogProps) {
-  const { clientId } = useSession()
-  const { reloadPets } = useAppData()
+export function PetFormDialog({
+  clientId,
+  pet,
+  breeds,
+  breedsError,
+  onSaved,
+  onClose,
+}: PetFormDialogProps) {
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -59,7 +66,7 @@ export function PetFormDialog({ pet, breeds, breedsError, onClose }: PetFormDial
     try {
       if (pet) await updatePet(pet.id, input)
       else await addPet(clientId, input)
-      await reloadPets()
+      await onSaved()
       onClose()
     } catch (error) {
       setFormError(error instanceof ApiError ? error.message : 'No pudimos guardar los cambios.')

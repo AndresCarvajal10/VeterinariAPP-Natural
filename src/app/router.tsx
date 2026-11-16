@@ -12,6 +12,8 @@ import { PetsPage } from '../features/pets/PetsPage'
 import { ProfilePage } from '../features/profile/ProfilePage'
 import { AgendaPage } from '../features/staff/AgendaPage'
 import { AttentionPage } from '../features/staff/AttentionPage'
+import { ClientDetailPage } from '../features/staff/ClientDetailPage'
+import { ClientsPage } from '../features/staff/ClientsPage'
 import { NewAppointmentPage } from '../features/staff/NewAppointmentPage'
 import { AppDataProvider } from './AppDataContext'
 import { RequireAuth } from './RequireAuth'
@@ -58,6 +60,8 @@ export const router = createBrowserRouter([
       { path: 'agenda', element: <AgendaPage /> },
       { path: 'atencion/:id', element: <AttentionPage /> },
       { path: 'citas/nueva', element: <NewAppointmentPage /> },
+      { path: 'tutores', element: <ClientsPage /> },
+      { path: 'tutores/:id', element: <ClientDetailPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/acceso" replace /> },

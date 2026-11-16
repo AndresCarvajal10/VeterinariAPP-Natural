@@ -151,7 +151,9 @@ export function PetsPage() {
 
       {form && (
         <PetFormDialog
+          clientId={clientId}
           pet={form.pet}
+          onSaved={reloadPets}
           breeds={breeds}
           breedsError={breedsError}
           onClose={closeForm}

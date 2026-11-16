@@ -15,5 +15,14 @@ export async function searchClients(query: string, includeInactive = false): Pro
   return res.responseObj ?? []
 }
 
-export const clientName = (c: Pick<Client, 'nombre' | 'apellido'>) =>
+/** Activa o inactiva un propietario (solo ADMIN; no puede inactivar al personal ni a sí mismo). */
+export async function setClientActive(clientId: number, active: boolean): Promise<Client> {
+  const res = await apiRequest<ApiEnvelope<Client>>(`/integrador/clients/${clientId}/status`, {
+    method: 'PATCH',
+    body: { activo: active },
+  })
+  return res.responseObj
+}
+
+export const clientName =(c: Pick<Client, 'nombre' | 'apellido'>) =>
   `${c.nombre} ${c.apellido}`.trim()

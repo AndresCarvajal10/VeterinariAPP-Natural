@@ -30,6 +30,10 @@ export function StaffShell() {
             <Icon name="calendarDays" size={18} />
             Agenda
           </NavLink>
+          <NavLink to="/personal/tutores" className={navClass}>
+            <Icon name="user" size={18} />
+            Tutores
+          </NavLink>
         </nav>
         <button type="button" className={styles.logout} onClick={logout}>
           <Icon name="arrowRight" size={16} />

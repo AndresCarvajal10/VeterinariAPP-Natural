@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -17,6 +17,7 @@ import { DateStrip } from '../appointments/DateStrip'
 import { TimeSlots } from '../appointments/TimeSlots'
 import formStyles from '../appointments/AppointmentFormPage.module.css'
 import { listPets } from '../pets/petsApi'
+import { getProfile } from '../profile/profileApi'
 import { clientName, searchClients, type Client } from './clientsApi'
 import styles from './NewAppointmentPage.module.css'
 
@@ -31,6 +32,9 @@ const errorText = (error: unknown, fallback: string) =>
 export function NewAppointmentPage() {
   const navigate = useNavigate()
   const { user, clientId: staffId } = useSession()
+  const [searchParams] = useSearchParams()
+  // Desde la ficha de un tutor se llega con ?tutor=id y el tutor ya elegido.
+  const presetClientId = Number(searchParams.get('tutor')) || null
 
   const [query, setQuery] = useState('')
   const [clients, setClients] = useState<Client[] | null>(null)
@@ -63,6 +67,13 @@ export function NewAppointmentPage() {
       window.clearTimeout(timer)
     }
   }, [query])
+
+  useEffect(() => {
+    if (!presetClientId) return
+    getProfile(presetClientId)
+      .then((c) => setClient(c))
+      .catch(() => setClient(null))
+  }, [presetClientId])
 
   useEffect(() => {
     listVets(staffId)
