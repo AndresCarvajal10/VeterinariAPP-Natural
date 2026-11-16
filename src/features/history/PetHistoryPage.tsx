@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { useAppData } from '../../app/AppDataContext'
+import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -21,11 +20,25 @@ const TREATMENT_BADGE: Record<TreatmentStatus, { label: string; tone: 'success' 
   SUSPENDIDO: { label: 'Suspendido', tone: 'danger' },
 }
 
-/** Ficha de una mascota: su historia clínica (solo lectura para el tutor). */
+/** Ruta del tutor: /mis-mascotas/:id. */
 export function PetHistoryPage() {
   const { id = '' } = useParams()
-  const { allPets, petsStatus } = useAppData()
-  const pet = allPets.find((p) => p.id === id)
+  return <PetHistoryView key={id} petId={id} variant="tutor" />
+}
+
+interface PetHistoryViewProps {
+  petId: string
+  /** tutor: su propia mascota (solo lectura). staff: cualquier mascota, desde la zona del personal. */
+  variant: 'tutor' | 'staff'
+}
+
+/**
+ * Ficha de una mascota con su historia clínica. Los datos de la mascota vienen en la misma
+ * respuesta, así que sirve tanto al tutor como al personal.
+ */
+export function PetHistoryView({ petId, variant }: PetHistoryViewProps) {
+  const id = petId
+  const staff = variant === 'staff'
   const [history, setHistory] = useState<ClinicalHistory | null>(null)
   const [error, setError] = useState('')
   // 403: la mascota no es del cliente. Reintentar no cambiaría nada.
@@ -41,7 +54,11 @@ export function PetHistoryPage() {
         if (!active) return
         if (err instanceof ApiError && err.code === '6619') {
           setForbidden(true)
-          setError('Esta ficha no pertenece a ninguna de tus mascotas.')
+          setError(
+            staff
+              ? 'No tienes permiso para ver la historia de esta mascota.'
+              : 'Esta ficha no pertenece a ninguna de tus mascotas.',
+          )
         } else {
           setError(err instanceof ApiError ? err.message : 'No pudimos cargar su historia clínica.')
         }
@@ -49,21 +66,39 @@ export function PetHistoryPage() {
     return () => {
       active = false
     }
-  }, [id, attempt])
+  }, [id, attempt, staff])
 
-  const name = pet?.name ?? 'tu mascota'
+  const pet = history?.pet
+  const name = pet?.name ?? (staff ? 'la mascota' : 'tu mascota')
   const today = todayIso()
+  const ownerPath = history ? `/personal/tutores/${history.ownerId}` : '/personal/tutores'
 
   return (
     <>
       <PageHeader
-        breadcrumb={[{ label: 'Mis mascotas', to: '/mis-mascotas' }, { label: pet?.name ?? 'Ficha' }]}
-        title={pet ? `La ficha de ${pet.name}` : 'Ficha de tu mascota'}
-        subtitle="Su historia clínica: atenciones, tratamientos y vacunas."
+        breadcrumb={
+          staff
+            ? [
+                { label: 'Tutores', to: '/personal/tutores' },
+                { label: 'Ficha del tutor', to: ownerPath },
+                { label: pet?.name ?? 'Historia clínica' },
+              ]
+            : [{ label: 'Mis mascotas', to: '/mis-mascotas' }, { label: pet?.name ?? 'Ficha' }]
+        }
+        title={pet ? `${staff ? 'Historia clínica' : 'La ficha'} de ${pet.name}` : 'Historia clínica'}
+        subtitle="Atenciones, tratamientos y vacunas, de lo más reciente a lo más antiguo."
         action={
-          <ButtonLink to="/mis-mascotas" variant="secondary" icon="arrowLeft">
-            Volver a mis mascotas
-          </ButtonLink>
+          staff ? (
+            history && pet?.active !== false ? (
+              <ButtonLink to={`/personal/citas/nueva?tutor=${history.ownerId}`} icon="plus">
+                Nueva cita
+              </ButtonLink>
+            ) : undefined
+          ) : (
+            <ButtonLink to="/mis-mascotas" variant="secondary" icon="arrowLeft">
+              Volver a mis mascotas
+            </ButtonLink>
+          )
         }
       />
 
@@ -77,8 +112,10 @@ export function PetHistoryPage() {
           {pet.active === false && <Badge tone="neutral">Inactiva</Badge>}
         </Card>
       )}
-      {!pet && petsStatus === 'ready' && !error && (
-        <p className={styles.muted}>Esta mascota no está en tu lista de mascotas.</p>
+      {staff && history && (
+        <p className={styles.ownerLink}>
+          <Link to={ownerPath}>← Ver la ficha del tutor</Link>
+        </p>
       )}
 
       {error ? (
@@ -238,8 +275,9 @@ export function PetHistoryPage() {
 
       <p className={styles.legal}>
         <Icon name="lock" size={14} />
-        La historia clínica la registra el equipo veterinario y no se puede modificar: está bajo
-        reserva legal (Ley 576 de 2000). Solo tú y la clínica podéis consultarla.
+        {staff
+          ? 'La historia clínica no se puede editar ni borrar: está bajo reserva legal (Ley 576 de 2000). Las atenciones se registran desde la agenda.'
+          : 'La historia clínica la registra el equipo veterinario y no se puede modificar: está bajo reserva legal (Ley 576 de 2000). Solo tú y la clínica podéis consultarla.'}
       </p>
     </>
   )

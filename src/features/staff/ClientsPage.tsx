@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -21,7 +21,8 @@ export function ClientsPage() {
   const [includeInactive, setIncludeInactive] = useState(false)
   const [clients, setClients] = useState<Client[] | null>(null)
   const [error, setError] = useState('')
-  const [creating, setCreating] = useState(false)
+  const [searchParams] = useSearchParams()
+  const [creating, setCreating] = useState(() => searchParams.get('nuevo') === '1')
   const [created, setCreated] = useState<TempPasswordResult | null>(null)
   // Al registrar un tutor se vuelve a cargar la lista.
   const [reloadKey, setReloadKey] = useState(0)

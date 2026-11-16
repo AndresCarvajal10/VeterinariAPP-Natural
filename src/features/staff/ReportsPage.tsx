@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Button } from '../../components/ui/Button'
@@ -275,7 +276,9 @@ export function ReportsPage() {
                     {reports.pets.items.map((p) => (
                       <tr key={p.petId}>
                         <td>
-                          <strong>{p.petName}</strong>
+                          <Link to={`/personal/mascotas/${p.petId}`}>
+                            <strong>{p.petName}</strong>
+                          </Link>
                         </td>
                         <td>{p.breed || '—'}</td>
                         <td>{p.owner}</td>

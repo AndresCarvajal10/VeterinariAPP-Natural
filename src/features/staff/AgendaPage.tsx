@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Badge } from '../../components/ui/Badge'
@@ -314,7 +314,9 @@ export function AgendaPage() {
                       <td>
                         <span className={styles.pet}>
                           <PetAvatar name={a.petName} size={32} />
-                          <strong>{a.petName}</strong>
+                          <Link to={`/personal/mascotas/${a.petId}`}>
+                            <strong>{a.petName}</strong>
+                          </Link>
                         </span>
                       </td>
                       <td>

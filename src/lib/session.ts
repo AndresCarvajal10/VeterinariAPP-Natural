@@ -21,7 +21,7 @@ export const isStaff = (role: Role | undefined) => role === 'VETERINARIO' || rol
 export const CHANGE_PASSWORD_PATH = '/cambiar-contrasena'
 
 /** Página de inicio de cada rol tras iniciar sesión. */
-export const homeFor = (role: Role | undefined) => (isStaff(role) ? '/personal/agenda' : '/inicio')
+export const homeFor = (role: Role | undefined) => (isStaff(role) ? '/personal/panel' : '/inicio')
 
 export interface Session {
   token: string

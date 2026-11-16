@@ -129,3 +129,8 @@
   font-size: 13px;
   color: var(--color-danger);
 }
+
+.ownerLink {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  font-size: 13px;
+}

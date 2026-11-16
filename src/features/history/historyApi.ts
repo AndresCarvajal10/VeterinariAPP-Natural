@@ -1,5 +1,7 @@
 import { ApiError, apiRequest, type ApiEnvelope } from '../../lib/api'
+import type { Pet } from '../../types'
 import { fromApiDate } from '../../utils/date'
+import { formatAge } from '../pets/petsApi'
 
 /** Atención clínica registrada por el veterinario (solo lectura para el tutor). */
 export interface Attention {
@@ -44,6 +46,10 @@ export interface Vaccine {
 }
 
 export interface ClinicalHistory {
+  /** Datos de la mascota (vienen en la misma respuesta). */
+  pet: Pet
+  /** Dueño de la mascota. */
+  ownerId: number
   attentions: Attention[]
   treatments: Treatment[]
   vaccines: Vaccine[]
@@ -86,6 +92,16 @@ interface ApiVaccine {
 }
 
 interface ApiHistory {
+  mascota: {
+    idMascota: number
+    nombreMascota: string
+    tipoRaza: string | null
+    edad: number
+    genero: string | null
+    razaId: number | null
+    clienteId: number
+    activo: boolean | null
+  }
   atenciones: ApiAttention[] | null
   tratamientos: ApiTreatment[] | null
   vacunas: ApiVaccine[] | null
@@ -109,7 +125,19 @@ const toVaccine = (v: ApiVaccine): Vaccine => ({
 export async function getPetHistory(petId: string): Promise<ClinicalHistory> {
   const res = await apiRequest<ApiEnvelope<ApiHistory>>(`/integrador/clinicalHistory/pets/${petId}`)
   const h = res.responseObj
+  const m = h.mascota
   return {
+    pet: {
+      id: String(m.idMascota),
+      name: m.nombreMascota,
+      breed: text(m.tipoRaza),
+      age: formatAge(m.edad),
+      ageYears: m.edad,
+      gender: text(m.genero),
+      breedId: m.razaId ?? undefined,
+      active: m.activo !== false,
+    },
+    ownerId: m.clienteId,
     attentions: (h.atenciones ?? []).map((a) => ({
       id: String(a.atencionId),
       date: fromApiDate(a.fechaAtencion),

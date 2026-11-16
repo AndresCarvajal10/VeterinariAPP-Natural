@@ -116,3 +116,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.petActions a {
+  height: 34px;
+  padding: 0 var(--space-3);
+  font-size: 12px;
+}

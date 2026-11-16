@@ -16,7 +16,9 @@ import { AttentionPage } from '../features/staff/AttentionPage'
 import { ClientDetailPage } from '../features/staff/ClientDetailPage'
 import { ClientsPage } from '../features/staff/ClientsPage'
 import { NewAppointmentPage } from '../features/staff/NewAppointmentPage'
+import { PanelPage } from '../features/staff/PanelPage'
 import { ReportsPage } from '../features/staff/ReportsPage'
+import { StaffPetHistoryPage } from '../features/staff/StaffPetHistoryPage'
 import { TeamPage } from '../features/staff/TeamPage'
 import { CHANGE_PASSWORD_PATH } from '../lib/session'
 import { AppDataProvider } from './AppDataContext'
@@ -69,12 +71,14 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <Navigate to="agenda" replace /> },
+      { index: true, element: <Navigate to="panel" replace /> },
+      { path: 'panel', element: <PanelPage /> },
       { path: 'agenda', element: <AgendaPage /> },
       { path: 'atencion/:id', element: <AttentionPage /> },
       { path: 'citas/nueva', element: <NewAppointmentPage /> },
       { path: 'tutores', element: <ClientsPage /> },
       { path: 'tutores/:id', element: <ClientDetailPage /> },
+      { path: 'mascotas/:id', element: <StaffPetHistoryPage /> },
       { path: 'equipo', element: <TeamPage /> },
       { path: 'reportes', element: <ReportsPage /> },
     ],

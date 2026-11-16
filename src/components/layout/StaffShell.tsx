@@ -26,6 +26,10 @@ export function StaffShell() {
         </div>
         <p className={styles.section}>Espacio de trabajo</p>
         <nav className={styles.nav} aria-label="Zona del personal">
+          <NavLink to="/personal/panel" className={navClass}>
+            <Icon name="heartPulse" size={18} />
+            Panel principal
+          </NavLink>
           <NavLink to="/personal/agenda" className={navClass}>
             <Icon name="calendarDays" size={18} />
             Agenda

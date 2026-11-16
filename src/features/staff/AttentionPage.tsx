@@ -602,8 +602,8 @@ function PetSidebar({ item }: { item: AgendaItem }) {
           </>
         )}
       </Card>
-      <Link to={`/personal/agenda?fecha=${item.date}`} className={styles.back}>
-        ← Volver a la agenda
+      <Link to={`/personal/mascotas/${item.petId}`} className={styles.back}>
+        Ver la historia clínica completa →
       </Link>
     </aside>
   )

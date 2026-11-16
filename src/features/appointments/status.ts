@@ -38,5 +38,5 @@ export const isPending = (a: Pick<Appointment, 'status'>) =>
 export const isUpcoming = (a: Pick<Appointment, 'status' | 'date'>, today: string) =>
   isPending(a) && a.date >= today
 
-export const byDateAsc = (a: Appointment, b: Appointment) =>
+export const byDateAsc = (a: Pick<Appointment, 'date' | 'start'>, b: Pick<Appointment, 'date' | 'start'>) =>
   (a.date + a.start).localeCompare(b.date + b.start)

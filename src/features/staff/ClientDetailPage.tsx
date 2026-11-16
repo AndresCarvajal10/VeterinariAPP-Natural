@@ -203,6 +203,9 @@ export function ClientDetailPage() {
                     </div>
                     {p.active === false && <Badge tone="neutral">Inactiva</Badge>}
                     <div className={styles.petActions}>
+                      <ButtonLink to={`/personal/mascotas/${p.id}`} variant="secondary" icon="heartPulse">
+                        Historia
+                      </ButtonLink>
                       {p.active !== false && (
                         <Button variant="secondary" icon="edit" onClick={() => setPetForm({ pet: p })}>
                           Editar
