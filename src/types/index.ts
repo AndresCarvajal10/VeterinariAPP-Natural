@@ -14,15 +14,24 @@ export interface Pet {
   active?: boolean
 }
 
-export type AppointmentStatus = 'confirmada' | 'cancelada' | 'anterior'
+/** Estados de la tabla estado_cita del backend. */
+export type AppointmentStatus =
+  | 'programada'
+  | 'confirmada'
+  | 'reprogramada'
+  | 'atendida'
+  | 'no-asistio'
+  | 'cancelada'
 
 export interface Appointment {
   id: string
-  /** Código visible, ej. "#VT-261022-01" */
+  /** Código visible, ej. "#VT-261022-15" */
   code: string
+  /** Vacío si el backend no pudo devolver el detalle de la cita. */
   petId: string
-  serviceId: string
-  vetId: string
+  /** Motivo de la cita (campo `descripcion` del backend). */
+  reason: string
+  vetName: string
   /** ISO local: YYYY-MM-DD */
   date: string
   /** HH:mm */
@@ -30,8 +39,6 @@ export interface Appointment {
   /** HH:mm */
   end: string
   clinic: string
-  notes: string
-  emailReminder: boolean
   status: AppointmentStatus
 }
 

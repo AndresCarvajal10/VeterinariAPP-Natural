@@ -5,9 +5,9 @@ import { Button, ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Icon } from '../../components/ui/Icon'
 import { PetAvatar } from '../../components/ui/PetAvatar'
-import { serviceById, vetById } from '../../data/lookup'
-import { shortDate } from '../../utils/date'
+import { shortDate, todayIso } from '../../utils/date'
 import type { Appointment } from '../../types'
+import { isUpcoming, STATUS_BADGE } from './status'
 import styles from './AppointmentCard.module.css'
 
 interface AppointmentCardProps {
@@ -15,18 +15,13 @@ interface AppointmentCardProps {
   onCancel: (appointment: Appointment) => void
 }
 
-const statusBadge = {
-  confirmada: { tone: 'success', label: 'Confirmada' },
-  cancelada: { tone: 'danger', label: 'Cancelada' },
-  anterior: { tone: 'neutral', label: 'Realizada' },
-} as const
-
 export function AppointmentCard({ appointment, onCancel }: AppointmentCardProps) {
   const { petById } = useAppData()
   const { tutor } = useSession()
   const pet = petById(appointment.petId)
-  const badge = statusBadge[appointment.status]
-  const editable = appointment.status === 'confirmada'
+  const badge = STATUS_BADGE[appointment.status]
+  const editable = isUpcoming(appointment, todayIso())
+  const petInfo = [pet.breed, pet.age, appointment.vetName].filter(Boolean).join(' · ')
 
   return (
     <Card className={styles.card}>
@@ -34,11 +29,9 @@ export function AppointmentCard({ appointment, onCancel }: AppointmentCardProps)
         <PetAvatar name={pet.name} size={40} photoUrl={pet.photoUrl} />
         <div className={styles.identity}>
           <h3 className={styles.title}>
-            {pet.name} · {serviceById(appointment.serviceId).name}
+            {pet.name} · {appointment.reason}
           </h3>
-          <p className={styles.muted}>
-            {pet.breed} · {pet.age} · {vetById(appointment.vetId).name}
-          </p>
+          {petInfo && <p className={styles.muted}>{petInfo}</p>}
         </div>
         <Badge tone={badge.tone}>{badge.label}</Badge>
       </div>

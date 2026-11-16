@@ -152,3 +152,43 @@
     width: 100%;
   }
 }
+
+.fixedField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--color-heading);
+}
+
+.fixedField span {
+  font-weight: 600;
+}
+
+.fixedField strong {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.fieldError {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--color-danger);
+}
+
+.formError {
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: 13px;
+}

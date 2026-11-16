@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { TODAY } from '../../data/mock'
-import { addDays, dayNumber, isSunday, monthYear, weekdayAbbr } from '../../utils/date'
+import { addDays, dayNumber, isSunday, monthYear, todayIso, weekdayAbbr } from '../../utils/date'
 import { Icon } from '../../components/ui/Icon'
 import styles from './DateStrip.module.css'
 
@@ -11,9 +10,10 @@ interface DateStripProps {
 
 /** Franja de 7 días con navegación semanal. Los domingos están cerrados (según el diseño). */
 export function DateStrip({ value, onChange }: DateStripProps) {
-  const [weekStart, setWeekStart] = useState(value && value > TODAY ? value : TODAY)
+  const today = todayIso()
+  const [weekStart, setWeekStart] = useState(value && value > today ? value : today)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const canGoBack = weekStart > TODAY
+  const canGoBack = weekStart > today
 
   return (
     <div>

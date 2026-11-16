@@ -8,9 +8,9 @@ import { Card } from '../../components/ui/Card'
 import { Icon, type IconName } from '../../components/ui/Icon'
 import { LinkButton } from '../../components/ui/LinkButton'
 import { PetAvatar } from '../../components/ui/PetAvatar'
-import { serviceById, vetById } from '../../data/lookup'
-import { CLINIC, CLINIC_HOURS, CLINIC_PHONE, TODAY } from '../../data/mock'
-import { dayAndMonth, dayNumber, monthAbbr, weekdayLong } from '../../utils/date'
+import { CLINIC, CLINIC_HOURS, CLINIC_PHONE } from '../../data/mock'
+import { dayAndMonth, dayNumber, monthAbbr, todayIso, weekdayLong } from '../../utils/date'
+import { byDateAsc, isUpcoming, STATUS_BADGE } from '../appointments/status'
 import styles from './HomePage.module.css'
 
 interface QuickAction {
@@ -26,9 +26,20 @@ const joinNames = (names: string[]) =>
   names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`
 
 export function HomePage() {
-  const { appointments, unreadCount, pets, petsStatus, petsError, reloadPets, petById } =
-    useAppData()
+  const {
+    appointments,
+    appointmentsStatus,
+    appointmentsError,
+    reloadAppointments,
+    unreadCount,
+    pets,
+    petsStatus,
+    petsError,
+    reloadPets,
+    petById,
+  } = useAppData()
   const { tutor } = useSession()
+  const today = todayIso()
 
   const petsLine =
     petsStatus !== 'ready'
@@ -37,9 +48,7 @@ export function HomePage() {
         ? ' Añade a tu mascota para empezar a cuidarla.'
         : ` ${joinNames(pets.map((p) => p.name))} ${pets.length === 1 ? 'está' : 'están'} en buenas manos.`
 
-  const upcoming = appointments
-    .filter((a) => a.status === 'confirmada' && a.date >= TODAY)
-    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+  const upcoming = appointments.filter((a) => isUpcoming(a, today)).sort(byDateAsc)
   const [next, ...others] = upcoming
   const following = others[0]
 
@@ -64,7 +73,7 @@ export function HomePage() {
     <>
       <PageHeader
         title={`Hola, ${tutor.firstName}. Cuidar empieza aquí.`}
-        subtitle={`Hoy es ${dayAndMonth(TODAY)}.${petsLine}`}
+        subtitle={`Hoy es ${dayAndMonth(today)}.${petsLine}`}
         action={
           <ButtonLink to="/reservar" icon="plus">
             Reservar cita
@@ -77,17 +86,16 @@ export function HomePage() {
           <Card tone="deep" className={styles.hero}>
             <div className={styles.heroHead}>
               <span className={styles.eyebrow}>
-                Tu próxima cita · {next.date === TODAY ? 'Hoy' : weekdayLong(next.date)}
+                Tu próxima cita · {next.date === today ? 'Hoy' : weekdayLong(next.date)}
               </span>
-              <Badge tone="onDark">Confirmada</Badge>
+              <Badge tone="onDark">{STATUS_BADGE[next.status].label}</Badge>
             </div>
             <div className={styles.heroBody}>
               <PetAvatar name={petById(next.petId).name} size={100} />
               <div>
                 <h2 className={styles.heroTitle}>Un pequeño gesto, mucha protección.</h2>
                 <p className={styles.heroSub}>
-                  {petById(next.petId).name} · {serviceById(next.serviceId).name} ·{' '}
-                  {vetById(next.vetId).name}
+                  {[petById(next.petId).name, next.reason, next.vetName].filter(Boolean).join(' · ')}
                 </p>
               </div>
             </div>
@@ -112,8 +120,21 @@ export function HomePage() {
           </Card>
         ) : (
           <Card className={styles.hero}>
-            <h2 className={styles.sectionTitle}>No tienes citas próximas</h2>
-            <p className={styles.muted}>Reserva una cita cuando lo necesites.</p>
+            {appointmentsStatus === 'loading' ? (
+              <p className={styles.muted} role="status">
+                Cargando tus citas…
+              </p>
+            ) : appointmentsStatus === 'error' ? (
+              <p className={styles.muted} role="alert">
+                {appointmentsError}{' '}
+                <LinkButton onClick={() => void reloadAppointments()}>Reintentar</LinkButton>
+              </p>
+            ) : (
+              <>
+                <h2 className={styles.sectionTitle}>No tienes citas próximas</h2>
+                <p className={styles.muted}>Reserva una cita cuando lo necesites.</p>
+              </>
+            )}
           </Card>
         )}
 
@@ -196,13 +217,17 @@ export function HomePage() {
               </span>
               <div className={styles.calendarText}>
                 <strong>
-                  {petById(following.petId).name} · {serviceById(following.serviceId).name}
+                  {petById(following.petId).name} · {following.reason}
                 </strong>
                 <p className={styles.muted}>
-                  {weekdayLong(following.date)} · {following.start} · {vetById(following.vetId).name}
+                  {[weekdayLong(following.date), following.start, following.vetName]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
               </div>
-              <Badge>Confirmada</Badge>
+              <Badge tone={STATUS_BADGE[following.status].tone}>
+                {STATUS_BADGE[following.status].label}
+              </Badge>
             </div>
           ) : (
             <p className={styles.muted}>No tienes más citas en tu calendario.</p>

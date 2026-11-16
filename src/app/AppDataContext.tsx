@@ -7,13 +7,21 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { initialAppointments, initialNotifications, pets as samplePets } from '../data/mock'
+import { initialNotifications } from '../data/mock'
+import { listAppointments } from '../features/appointments/appointmentsApi'
 import { listPets } from '../features/pets/petsApi'
 import { ApiError } from '../lib/api'
 import type { AppNotification, Appointment, Pet } from '../types'
 import { useSession } from './SessionContext'
 
-type LoadStatus = 'loading' | 'ready' | 'error'
+export type LoadStatus = 'loading' | 'ready' | 'error'
+
+/** Estado de una lista que viene de la API. */
+interface Remote<T> {
+  items: T[]
+  status: LoadStatus
+  error: string
+}
 
 interface AppData {
   /** Mascotas activas del cliente (las que se pueden agendar). */
@@ -23,97 +31,100 @@ interface AppData {
   petsStatus: LoadStatus
   petsError: string
   reloadPets: () => Promise<void>
+  /** Busca una mascota del cliente; si no la encuentra devuelve un marcador genérico. */
   petById: (id: string) => Pet
   appointments: Appointment[]
+  appointmentsStatus: LoadStatus
+  appointmentsError: string
+  reloadAppointments: () => Promise<void>
   notifications: AppNotification[]
   unreadCount: number
-  addAppointment: (data: Omit<Appointment, 'id' | 'code' | 'status'>) => void
-  updateAppointment: (id: string, data: Partial<Appointment>) => void
-  cancelAppointment: (id: string) => void
   markAllRead: () => void
 }
 
 const AppDataContext = createContext<AppData | null>(null)
 
+const UNKNOWN_PET: Omit<Pet, 'id'> = { name: 'Tu mascota', breed: '', age: '' }
+
 /**
- * Estado compartido de la zona del cliente. Las mascotas ya vienen de la API; las citas y las
- * notificaciones siguen siendo datos de ejemplo en memoria hasta integrar sus endpoints.
+ * Carga una lista de la API al montar y ofrece `reload`. Los setState ocurren en callbacks
+ * asíncronos (no directamente en el efecto) y se ignoran si el componente ya se desmontó.
  */
-export function AppDataProvider({ children }: { children: ReactNode }) {
-  const { clientId } = useSession()
-  const [allPets, setAllPets] = useState<Pet[]>([])
-  const [petsStatus, setPetsStatus] = useState<LoadStatus>('loading')
-  const [petsError, setPetsError] = useState('')
-  const [appointments, setAppointments] = useState(initialAppointments)
-  const [notifications, setNotifications] = useState(initialNotifications)
+function useRemoteList<T>(load: () => Promise<T[]>, fallbackError: string) {
+  const [state, setState] = useState<Remote<T>>({ items: [], status: 'loading', error: '' })
 
-  const applyPets = useCallback((pets: Pet[]) => {
-    setAllPets(pets)
-    setPetsStatus('ready')
-  }, [])
-
-  const applyPetsError = useCallback((error: unknown) => {
-    setPetsError(error instanceof ApiError ? error.message : 'No pudimos cargar tus mascotas.')
-    setPetsStatus('error')
-  }, [])
+  const apply = useCallback(
+    (result: { items: T[] } | { error: unknown }) =>
+      setState(
+        'items' in result
+          ? { items: result.items, status: 'ready', error: '' }
+          : {
+              items: [],
+              status: 'error',
+              error: result.error instanceof ApiError ? result.error.message : fallbackError,
+            },
+      ),
+    [fallbackError],
+  )
 
   useEffect(() => {
     let active = true
-    listPets(clientId)
-      .then((pets) => active && applyPets(pets))
-      .catch((error: unknown) => active && applyPetsError(error))
+    load()
+      .then((items) => active && apply({ items }))
+      .catch((error: unknown) => active && apply({ error }))
     return () => {
       active = false
     }
-  }, [clientId, applyPets, applyPetsError])
+  }, [load, apply])
 
-  const reloadPets = useCallback(async () => {
+  const reload = useCallback(async () => {
     try {
-      applyPets(await listPets(clientId))
+      apply({ items: await load() })
     } catch (error) {
-      applyPetsError(error)
+      apply({ error })
     }
-  }, [clientId, applyPets, applyPetsError])
+  }, [load, apply])
 
-  const value = useMemo<AppData>(() => {
-    const pets = allPets.filter((p) => p.active !== false)
-    return {
-      pets,
-      allPets,
-      petsStatus,
-      petsError,
+  return [state, reload] as const
+}
+
+/**
+ * Estado compartido de la zona del cliente. Mascotas y citas vienen de la API; las
+ * notificaciones siguen siendo datos de ejemplo hasta integrar el canal en tiempo real.
+ */
+export function AppDataProvider({ children }: { children: ReactNode }) {
+  const { clientId, user } = useSession()
+  const [notifications, setNotifications] = useState(initialNotifications)
+
+  const loadPets = useCallback(() => listPets(clientId), [clientId])
+  const loadAppointments = useCallback(
+    () => listAppointments(clientId, user.username),
+    [clientId, user.username],
+  )
+  const [pets, reloadPets] = useRemoteList(loadPets, 'No pudimos cargar tus mascotas.')
+  const [appointments, reloadAppointments] = useRemoteList(
+    loadAppointments,
+    'No pudimos cargar tus citas.',
+  )
+
+  const value = useMemo<AppData>(
+    () => ({
+      pets: pets.items.filter((p) => p.active !== false),
+      allPets: pets.items,
+      petsStatus: pets.status,
+      petsError: pets.error,
       reloadPets,
-      // Las citas de ejemplo apuntan a las mascotas de ejemplo: se buscan también allí hasta
-      // que las citas vengan de la API.
-      petById: (id) =>
-        allPets.find((p) => p.id === id) ??
-        samplePets.find((p) => p.id === id) ?? { id, name: 'Mascota', breed: '', age: '' },
-      appointments,
+      petById: (id) => pets.items.find((p) => p.id === id) ?? { id, ...UNKNOWN_PET },
+      appointments: appointments.items,
+      appointmentsStatus: appointments.status,
+      appointmentsError: appointments.error,
+      reloadAppointments,
       notifications,
       unreadCount: notifications.filter((n) => !n.read).length,
-      addAppointment: (data) =>
-        setAppointments((list) => {
-          const n = list.length + 1
-          const compact = data.date.slice(2).replace(/-/g, '')
-          return [
-            ...list,
-            {
-              ...data,
-              id: `a${Date.now()}`,
-              code: `#VT-${compact}-${String(n).padStart(2, '0')}`,
-              status: 'confirmada',
-            },
-          ]
-        }),
-      updateAppointment: (id, data) =>
-        setAppointments((list) => list.map((a) => (a.id === id ? { ...a, ...data } : a))),
-      cancelAppointment: (id) =>
-        setAppointments((list) =>
-          list.map((a) => (a.id === id ? { ...a, status: 'cancelada' } : a)),
-        ),
       markAllRead: () => setNotifications((list) => list.map((n) => ({ ...n, read: true }))),
-    }
-  }, [allPets, petsStatus, petsError, reloadPets, appointments, notifications])
+    }),
+    [pets, reloadPets, appointments, reloadAppointments, notifications],
+  )
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
 }

@@ -55,3 +55,29 @@ export const addMinutes = (time: string, minutes: number) => {
 
 export const euros = (value: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(value)
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Fecha de hoy en la zona horaria del navegador, como YYYY-MM-DD. */
+export const todayIso = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** Hora actual como HH:mm. */
+export const nowTime = () => {
+  const d = new Date()
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** YYYY-MM-DD → yyyyMMdd (formato que espera el backend). */
+export const toApiDate = (iso: string) => iso.replace(/-/g, '')
+
+/** HH:mm → HHmmss (formato que espera el backend). */
+export const toApiTime = (time: string) => `${time.replace(':', '')}00`
+
+/** Fecha que devuelve el backend ("2026-11-20" o con hora) → YYYY-MM-DD. */
+export const fromApiDate = (value: string) => value.slice(0, 10)
+
+/** "14:30:00" → "14:30". */
+export const fromApiTime = (value: string) => value.slice(0, 5)

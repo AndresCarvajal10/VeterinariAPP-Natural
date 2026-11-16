@@ -1,67 +1,18 @@
-import type { AppNotification, Appointment, Pet, Service, Tutor, Vet } from '../types'
+import type { AppNotification, Service } from '../types'
 
-/** Datos de ejemplo tomados del diseño. Sustituir por la API cuando exista. */
-
-/** "Hoy" del diseño: jueves 22 de octubre de 2026. */
-export const TODAY = '2026-10-22'
+/**
+ * Datos que la API todavía no ofrece. Las mascotas, las citas, los veterinarios y el usuario ya
+ * vienen del backend; aquí solo quedan los datos de la clínica, el catálogo orientativo de
+ * servicios (el backend guarda el motivo como texto libre) y las notificaciones de ejemplo.
+ */
 
 export const CLINIC = 'Vetalia · Madrid Centro'
 export const CLINIC_PHONE = '910 234 567'
 export const CLINIC_HOURS = 'L–V, de 9:00 a 20:00'
 
-export const tutor: Tutor = {
-  firstName: 'Laura',
-  lastName: 'Sánchez',
-  email: 'laura.sanchez@email.es',
-}
-
-export const pets: Pet[] = [
-  { id: 'luna', name: 'Luna', breed: 'Golden retriever', age: '3 años' },
-  { id: 'nube', name: 'Nube', breed: 'Gato europeo', age: '2 años' },
-]
-
 export const services: Service[] = [
   { id: 'revision', name: 'Revisión general', durationMin: 30, price: 35 },
   { id: 'vacuna', name: 'Vacunación anual', durationMin: 30, price: 45 },
-]
-
-export const vets: Vet[] = [{ id: 'ana-ruiz', name: 'Dra. Ana Ruiz' }]
-
-/** Franjas ofrecidas por el diseño (cada 30 min). */
-export const TIME_SLOTS = ['10:00', '10:30', '11:00', '11:30', '12:00', '12:30']
-
-/** Horas no disponibles en el diseño (aparecen tachadas). */
-export const UNAVAILABLE_SLOTS = ['10:00']
-
-export const initialAppointments: Appointment[] = [
-  {
-    id: 'a1',
-    code: '#VT-261022-01',
-    petId: 'luna',
-    serviceId: 'vacuna',
-    vetId: 'ana-ruiz',
-    date: '2026-10-22',
-    start: '10:30',
-    end: '11:00',
-    clinic: CLINIC,
-    notes: 'Traeré su cartilla de vacunación.',
-    emailReminder: true,
-    status: 'confirmada',
-  },
-  {
-    id: 'a2',
-    code: '#VT-261026-02',
-    petId: 'nube',
-    serviceId: 'revision',
-    vetId: 'ana-ruiz',
-    date: '2026-10-26',
-    start: '11:30',
-    end: '12:00',
-    clinic: CLINIC,
-    notes: 'Quiero revisar el peso y la alimentación de Nube.',
-    emailReminder: true,
-    status: 'confirmada',
-  },
 ]
 
 export const initialNotifications: AppNotification[] = [

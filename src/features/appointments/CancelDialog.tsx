@@ -5,26 +5,44 @@ import { PetAvatar } from '../../components/ui/PetAvatar'
 import { Select } from '../../components/ui/Select'
 import { useAppData } from '../../app/AppDataContext'
 import { useSession } from '../../app/SessionContext'
-import { serviceById, vetById } from '../../data/lookup'
+import { ApiError } from '../../lib/api'
 import { longDate } from '../../utils/date'
 import type { Appointment } from '../../types'
+import { cancelAppointment } from './appointmentsApi'
 import styles from './CancelDialog.module.css'
 
 interface CancelDialogProps {
   appointment: Appointment
   onClose: () => void
-  onConfirm: (reason: string) => void
 }
 
-/** Opciones provisionales: el diseño muestra un selector de motivo sin listar valores. */
+/**
+ * Opciones provisionales: el diseño muestra un selector de motivo sin listar valores.
+ * El backend todavía no guarda el motivo de cancelación, así que no se envía.
+ */
 const REASONS = ['Prefiero no indicarlo', 'Cambio de planes', 'Otro motivo']
 
-export function CancelDialog({ appointment, onClose, onConfirm }: CancelDialogProps) {
+export function CancelDialog({ appointment, onClose }: CancelDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [reason, setReason] = useState(REASONS[0])
-  const { petById } = useAppData()
-  const { tutor } = useSession()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const { petById, reloadAppointments } = useAppData()
+  const { tutor, clientId } = useSession()
   const pet = petById(appointment.petId)
+
+  const confirm = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await cancelAppointment(clientId, appointment.id)
+      await reloadAppointments()
+      onClose()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No pudimos cancelar la cita.')
+      setBusy(false)
+    }
+  }
 
   useEffect(() => {
     const dialog = ref.current
@@ -67,11 +85,13 @@ export function CancelDialog({ appointment, onClose, onConfirm }: CancelDialogPr
           <PetAvatar name={pet.name} size={48} photoUrl={pet.photoUrl} />
           <div>
             <strong>
-              {pet.name} · {serviceById(appointment.serviceId).name}
+              {pet.name} · {appointment.reason}
             </strong>
-            <p className={styles.muted}>
-              {pet.breed} · {pet.age}
-            </p>
+            {pet.breed && (
+              <p className={styles.muted}>
+                {pet.breed} · {pet.age}
+              </p>
+            )}
           </div>
         </div>
         <hr className={styles.divider} />
@@ -81,7 +101,7 @@ export function CancelDialog({ appointment, onClose, onConfirm }: CancelDialogPr
         </p>
         <p className={styles.detail}>
           <Icon name="stethoscope" size={18} />
-          {vetById(appointment.vetId).name} · {appointment.clinic}
+          {[appointment.vetName, appointment.clinic].filter(Boolean).join(' · ')}
         </p>
       </div>
 
@@ -91,18 +111,29 @@ export function CancelDialog({ appointment, onClose, onConfirm }: CancelDialogPr
         ))}
       </Select>
 
+      {/* El backend no envía correos todavía: no se promete un aviso por email. */}
       <p className={styles.mail}>
-        <Icon name="mail" size={18} />
-        Te avisaremos por correo a {tutor.email}.
+        <Icon name="calendarX" size={18} />
+        El horario quedará libre. {tutor.firstName}, podrás reservar una nueva cita cuando quieras.
       </p>
-      <p className={styles.muted}>Podrás reservar una nueva cita cuando quieras.</p>
+
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
 
       <div className={styles.decision}>
         <Button onClick={onClose} variant="primary">
           Mantener mi cita
         </Button>
-        <Button onClick={() => onConfirm(reason)} variant="secondary" className={styles.confirm}>
-          Cancelar cita
+        <Button
+          onClick={() => void confirm()}
+          variant="secondary"
+          className={styles.confirm}
+          disabled={busy}
+        >
+          {busy ? 'Cancelando…' : 'Cancelar cita'}
         </Button>
       </div>
     </dialog>
