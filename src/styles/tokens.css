@@ -33,4 +33,9 @@
   --space-8: 48px;
 
   --container: 1248px;
+
+  /* Marcas de las gráficas: verde de la marca con más croma (validado con el script de
+     dataviz: banda de luminosidad, croma y contraste sobre la superficie clara). */
+  --color-chart: #0b8a72;
+  --color-chart-track: #e6f1ee;
 }

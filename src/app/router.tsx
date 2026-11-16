@@ -16,6 +16,7 @@ import { AttentionPage } from '../features/staff/AttentionPage'
 import { ClientDetailPage } from '../features/staff/ClientDetailPage'
 import { ClientsPage } from '../features/staff/ClientsPage'
 import { NewAppointmentPage } from '../features/staff/NewAppointmentPage'
+import { ReportsPage } from '../features/staff/ReportsPage'
 import { TeamPage } from '../features/staff/TeamPage'
 import { CHANGE_PASSWORD_PATH } from '../lib/session'
 import { AppDataProvider } from './AppDataContext'
@@ -75,6 +76,7 @@ export const router = createBrowserRouter([
       { path: 'tutores', element: <ClientsPage /> },
       { path: 'tutores/:id', element: <ClientDetailPage /> },
       { path: 'equipo', element: <TeamPage /> },
+      { path: 'reportes', element: <ReportsPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/acceso" replace /> },

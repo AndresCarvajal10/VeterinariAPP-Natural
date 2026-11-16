@@ -34,6 +34,10 @@ export function StaffShell() {
             <Icon name="user" size={18} />
             Tutores
           </NavLink>
+          <NavLink to="/personal/reportes" className={navClass}>
+            <Icon name="clipboard" size={18} />
+            Reportes
+          </NavLink>
           {user.role === 'ADMIN' && (
             <NavLink to="/personal/equipo" className={navClass}>
               <Icon name="stethoscope" size={18} />
