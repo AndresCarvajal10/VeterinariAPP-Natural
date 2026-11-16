@@ -155,6 +155,10 @@ function UserMenu({ initials, name, email, onLogout }: UserMenuProps) {
             <Icon name="paw" size={16} />
             Mis mascotas
           </Link>
+          <Link to="/cambiar-contrasena" className={styles.menuItem} onClick={() => setOpen(false)}>
+            <Icon name="lock" size={16} />
+            Cambiar contraseña
+          </Link>
           <button type="button" className={styles.menuItem} onClick={onLogout}>
             <Icon name="arrowRight" size={16} />
             Cerrar sesión

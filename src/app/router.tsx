@@ -3,6 +3,7 @@ import { AppShell } from '../components/layout/AppShell'
 import { StaffShell } from '../components/layout/StaffShell'
 import { AppointmentFormPage } from '../features/appointments/AppointmentFormPage'
 import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
+import { ChangePasswordPage } from '../features/auth/ChangePasswordPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { PetHistoryPage } from '../features/history/PetHistoryPage'
@@ -15,6 +16,7 @@ import { AttentionPage } from '../features/staff/AttentionPage'
 import { ClientDetailPage } from '../features/staff/ClientDetailPage'
 import { ClientsPage } from '../features/staff/ClientsPage'
 import { NewAppointmentPage } from '../features/staff/NewAppointmentPage'
+import { CHANGE_PASSWORD_PATH } from '../lib/session'
 import { AppDataProvider } from './AppDataContext'
 import { RequireAuth } from './RequireAuth'
 
@@ -22,6 +24,15 @@ export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/acceso" replace /> },
   { path: '/acceso', element: <LoginPage /> },
   { path: '/registro', element: <RegisterPage /> },
+  {
+    // Cualquier usuario con sesión; obligatoria si entró con una contraseña temporal.
+    path: CHANGE_PASSWORD_PATH,
+    element: (
+      <RequireAuth roles={['CLIENTE', 'VETERINARIO', 'ADMIN']}>
+        <ChangePasswordPage />
+      </RequireAuth>
+    ),
+  },
   {
     // Zona del tutor (rol CLIENTE): comparte mascotas, citas y notificaciones.
     element: (

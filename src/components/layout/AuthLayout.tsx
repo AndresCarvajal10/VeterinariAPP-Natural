@@ -6,8 +6,9 @@ import styles from './AuthLayout.module.css'
 
 interface AuthLayoutProps {
   /** Texto + enlace de la esquina superior derecha. */
-  topPrompt: string
-  topLink: { to: string; label: string }
+  topPrompt?: string
+  /** Enlace de la esquina superior derecha; se omite si no se pasa. */
+  topLink?: { to: string; label: string }
   children: ReactNode
 }
 
@@ -32,12 +33,16 @@ export function AuthLayout({ topPrompt, topLink, children }: AuthLayoutProps) {
       </aside>
 
       <div className={styles.main}>
-        <p className={styles.topPrompt}>
-          {topPrompt}{' '}
-          <Link to={topLink.to}>
-            {topLink.label} <Icon name="arrowUpRight" size={12} />
-          </Link>
-        </p>
+        {topLink ? (
+          <p className={styles.topPrompt}>
+            {topPrompt}{' '}
+            <Link to={topLink.to}>
+              {topLink.label} <Icon name="arrowUpRight" size={12} />
+            </Link>
+          </p>
+        ) : (
+          <span />
+        )}
         <div className={styles.content}>{children}</div>
         <footer className={styles.footer}>
           <span>© 2026 Vetalia</span>

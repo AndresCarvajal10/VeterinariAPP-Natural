@@ -10,10 +10,15 @@ export interface SessionUser {
   email: string
   username: string
   role: Role
+  /** true si entró con una contraseña temporal de la clínica: debe elegir una nueva. */
+  cambiarPassword?: boolean
 }
 
 /** Personal de la clínica (veterinario o administrador): usa la zona /personal. */
 export const isStaff = (role: Role | undefined) => role === 'VETERINARIO' || role === 'ADMIN'
+
+/** Página para cambiar la contraseña (obligatoria si el usuario tiene `cambiarPassword`). */
+export const CHANGE_PASSWORD_PATH = '/cambiar-contrasena'
 
 /** Página de inicio de cada rol tras iniciar sesión. */
 export const homeFor = (role: Role | undefined) => (isStaff(role) ? '/personal/agenda' : '/inicio')

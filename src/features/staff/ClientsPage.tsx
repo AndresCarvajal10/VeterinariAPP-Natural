@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Icon } from '../../components/ui/Icon'
 import { Toggle } from '../../components/ui/Toggle'
 import { ApiError } from '../../lib/api'
 import { fromApiDate, shortDate } from '../../utils/date'
-import { clientName, searchClients, type Client } from './clientsApi'
+import { clientName, searchClients, type Client, type TempPasswordResult } from './clientsApi'
+import { NewClientDialog } from './NewClientDialog'
+import { TempPasswordDialog } from './TempPasswordDialog'
 import styles from './ClientsPage.module.css'
 
 const SEARCH_DELAY_MS = 300
@@ -18,6 +21,10 @@ export function ClientsPage() {
   const [includeInactive, setIncludeInactive] = useState(false)
   const [clients, setClients] = useState<Client[] | null>(null)
   const [error, setError] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [created, setCreated] = useState<TempPasswordResult | null>(null)
+  // Al registrar un tutor se vuelve a cargar la lista.
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -37,11 +44,19 @@ export function ClientsPage() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [query, includeInactive])
+  }, [query, includeInactive, reloadKey])
 
   return (
     <>
-      <PageHeader title="Tutores" subtitle="Los propietarios de los pacientes de la clínica." />
+      <PageHeader
+        title="Tutores"
+        subtitle="Los propietarios de los pacientes de la clínica."
+        action={
+          <Button icon="plus" onClick={() => setCreating(true)}>
+            Nuevo tutor
+          </Button>
+        }
+      />
 
       <Card className={styles.panel}>
         <div className={styles.filters}>
@@ -118,6 +133,25 @@ export function ClientsPage() {
           </p>
         )}
       </Card>
+
+      {creating && (
+        <NewClientDialog
+          onClose={() => setCreating(false)}
+          onCreated={(result) => {
+            setCreating(false)
+            setCreated(result)
+            setReloadKey((k) => k + 1)
+          }}
+        />
+      )}
+      {created && (
+        <TempPasswordDialog
+          result={created}
+          title="Tutor registrado"
+          showRecordLink
+          onClose={() => setCreated(null)}
+        />
+      )}
     </>
   )
 }

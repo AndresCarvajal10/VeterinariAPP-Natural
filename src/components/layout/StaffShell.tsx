@@ -35,6 +35,10 @@ export function StaffShell() {
             Tutores
           </NavLink>
         </nav>
+        <NavLink to="/cambiar-contrasena" className={`${styles.navLink} ${styles.bottomLink}`}>
+          <Icon name="lock" size={16} />
+          Cambiar contraseña
+        </NavLink>
         <button type="button" className={styles.logout} onClick={logout}>
           <Icon name="arrowRight" size={16} />
           Cerrar sesión

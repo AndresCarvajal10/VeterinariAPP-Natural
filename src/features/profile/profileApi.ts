@@ -22,6 +22,18 @@ export async function getProfile(clientId: number): Promise<Profile> {
   return res.responseObj
 }
 
+/** Cambia la contraseña del propio usuario (cualquier rol). */
+export async function changePassword(
+  clientId: number,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await apiRequest<ApiEnvelope<unknown>>(`/integrador/clients/${clientId}/password`, {
+    method: 'PUT',
+    body: { passwordActual: currentPassword, passwordNueva: newPassword },
+  })
+}
+
 export async function updateProfile(clientId: number, input: ProfileInput): Promise<Profile> {
   const res = await apiRequest<ApiEnvelope<Profile>>(`/integrador/clients/${clientId}`, {
     method: 'PUT',

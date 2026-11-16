@@ -67,11 +67,14 @@
   font-weight: 600;
 }
 
+.bottomLink {
+  margin-top: auto;
+}
+
 .logout {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-top: auto;
   padding: var(--space-3);
   border: 0;
   border-radius: var(--radius-md);

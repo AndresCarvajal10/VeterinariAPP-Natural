@@ -15,7 +15,13 @@ import { listBreeds, listPets, setPetActive, type Breed } from '../pets/petsApi'
 import { PetFormDialog } from '../pets/PetFormDialog'
 import { ClientForm } from '../profile/ClientForm'
 import { getProfile, type Profile } from '../profile/profileApi'
-import { clientName, setClientActive } from './clientsApi'
+import {
+  clientName,
+  resetClientPassword,
+  setClientActive,
+  type TempPasswordResult,
+} from './clientsApi'
+import { TempPasswordDialog } from './TempPasswordDialog'
 import styles from './ClientDetailPage.module.css'
 
 const errorText = (error: unknown, fallback: string) =>
@@ -38,6 +44,8 @@ export function ClientDetailPage() {
   const [confirmStatus, setConfirmStatus] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [resetResult, setResetResult] = useState<TempPasswordResult | null>(null)
 
   useEffect(() => {
     let active = true
@@ -83,6 +91,21 @@ export function ClientDetailPage() {
       setConfirmStatus(false)
     } catch (error) {
       setActionError(errorText(error, 'No pudimos cambiar el estado del tutor.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resetPassword = async () => {
+    if (!client) return
+    setBusy(true)
+    setActionError('')
+    try {
+      setResetResult(await resetClientPassword(client.clienteId))
+      setConfirmReset(false)
+    } catch (error) {
+      setActionError(errorText(error, 'No pudimos restablecer la contraseña.'))
+      setConfirmReset(false)
     } finally {
       setBusy(false)
     }
@@ -231,6 +254,12 @@ export function ClientDetailPage() {
             <p className={styles.muted}>
               Usuario de acceso: <strong>{client.username}</strong>
             </p>
+            <p className={styles.muted}>
+              Si olvidó su contraseña, puedes darle una temporal nueva.
+            </p>
+            <Button variant="secondary" icon="lock" onClick={() => setConfirmReset(true)}>
+              Restablecer contraseña
+            </Button>
           </Card>
         </aside>
       </div>
@@ -243,6 +272,32 @@ export function ClientDetailPage() {
           breedsError={breedsError}
           onSaved={reloadPets}
           onClose={() => setPetForm(null)}
+        />
+      )}
+
+      {confirmReset && (
+        <Dialog
+          title={`¿Restablecer la contraseña de ${clientName(client)}?`}
+          description="Su contraseña actual dejará de funcionar. Se generará una temporal que tendrás que entregarle; al entrar, tendrá que cambiarla."
+          icon="lock"
+          onClose={() => setConfirmReset(false)}
+        >
+          <div className={styles.dialogActions}>
+            <Button variant="secondary" onClick={() => setConfirmReset(false)}>
+              Cancelar
+            </Button>
+            <Button disabled={busy} onClick={() => void resetPassword()}>
+              {busy ? 'Generando…' : 'Sí, restablecer'}
+            </Button>
+          </div>
+        </Dialog>
+      )}
+
+      {resetResult && (
+        <TempPasswordDialog
+          result={resetResult}
+          title="Contraseña restablecida"
+          onClose={() => setResetResult(null)}
         />
       )}
 
