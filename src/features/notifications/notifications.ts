@@ -1,4 +1,5 @@
 import type { AppNotification, Appointment } from '../../types'
+import type { Vaccine } from '../history/historyApi'
 import { addDays, longDate, nowTime, shortDate } from '../../utils/date'
 import { byDateAsc, isPending } from '../appointments/status'
 
@@ -97,6 +98,35 @@ export function buildAppointmentNotifications(
   }
 
   return list
+}
+
+/**
+ * Recordatorios de vacunas con la próxima dosis vencida o cercana. El id incluye la fecha de la
+ * dosis para que, si se aplica un refuerzo, el nuevo recordatorio vuelva a salir como no leído.
+ */
+export function buildVaccineNotifications(vaccines: Vaccine[], today: string): AppNotification[] {
+  return vaccines
+    .filter((v) => v.nextDose !== null)
+    .map((v) => {
+      const pet = v.petName || 'tu mascota'
+      const due = v.nextDose as string
+      const overdue = due < today
+      return {
+        id: `vacuna-${v.id}-${due}`,
+        kind: 'cuidado',
+        icon: 'shield',
+        title: overdue
+          ? `La vacuna ${v.name} de ${pet} está pendiente`
+          : `Se acerca la vacuna ${v.name} de ${pet}`,
+        body: overdue
+          ? `La próxima dosis era el ${longDate(due)}. Reserva una cita para ponerla al día.`
+          : `La próxima dosis es el ${longDate(due)}. Puedes reservar ya su cita.`,
+        timeLabel: due === today ? 'Hoy' : shortDate(due),
+        group: due <= today ? 'hoy' : 'proximas',
+        read: false,
+        action: { label: 'Reservar una cita', to: '/reservar' },
+      }
+    })
 }
 
 /** Contenido del evento SSE `cita-creada`: los mismos formatos que se envían al agendar. */

@@ -159,7 +159,7 @@ export function HomePage() {
                     <p className={styles.muted}>
                       {pet.breed} · {pet.age}
                     </p>
-                    <Link to="/mis-mascotas" className={styles.petLink}>
+                    <Link to={`/mis-mascotas/${pet.id}`} className={styles.petLink}>
                       Ver su ficha →
                     </Link>
                   </div>

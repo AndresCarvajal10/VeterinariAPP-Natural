@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from 'react'
 import { listAppointments } from '../features/appointments/appointmentsApi'
+import { listUpcomingVaccines } from '../features/history/historyApi'
 import {
   buildAppointmentNotifications,
+  buildVaccineNotifications,
   liveAppointmentNotification,
   loadReadIds,
   saveReadIds,
@@ -120,6 +122,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     loadAppointments,
     'No pudimos cargar tus citas.',
   )
+  // Recordatorios de vacunas: dosis vencidas o en los próximos 30 días.
+  const loadVaccines = useCallback(() => listUpcomingVaccines(clientId), [clientId])
+  const [vaccines] = useRemoteList(loadVaccines, '')
 
   const [live, setLive] = useState<AppNotification[]>([])
   const [liveStatus, setLiveStatus] = useState<LiveStatus>('connecting')
@@ -165,12 +170,14 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         breed: '',
         age: '',
       }
+    const today = todayIso()
     const notifications = [
       ...live,
+      ...buildVaccineNotifications(vaccines.items, today),
       ...buildAppointmentNotifications(
         appointments.items,
         (a) => petById(a.petId, a.petName).name,
-        todayIso(),
+        today,
       ),
     ].map((n) => ({ ...n, read: readIds.has(n.id) }))
 
@@ -202,6 +209,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     reloadPets,
     appointments,
     reloadAppointments,
+    vaccines,
     live,
     liveStatus,
     toast,

@@ -71,6 +71,7 @@ export interface AppNotification {
     | 'checkCircle'
     | 'calendarX'
     | 'heart'
+    | 'shield'
   title: string
   body: string
   /** Etiqueta de hora ya formateada, ej. "Hoy · 08:30" */

@@ -4,7 +4,7 @@ import { useAppData } from '../../app/AppDataContext'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Dialog } from '../../components/ui/Dialog'
 import { PetAvatar } from '../../components/ui/PetAvatar'
@@ -120,6 +120,9 @@ export function PetsPage() {
                     {inactive && <Badge tone="neutral">Inactiva</Badge>}
                   </div>
                   <div className={styles.cardActions}>
+                    <ButtonLink to={`/mis-mascotas/${pet.id}`} variant="secondary" icon="heartPulse">
+                      Ver su ficha
+                    </ButtonLink>
                     {inactive ? (
                       <Button
                         variant="secondary"
