@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Icon } from '../../components/ui/Icon'
 import { PetAvatar } from '../../components/ui/PetAvatar'
@@ -18,7 +19,7 @@ import {
   todayIso,
   weekdayAbbr,
 } from '../../utils/date'
-import { STATUS_BADGE } from '../appointments/status'
+import { isPending, STATUS_BADGE } from '../appointments/status'
 import {
   allowedTransitions,
   changeAppointmentStatus,
@@ -46,8 +47,12 @@ type WeekState =
 export function AgendaPage() {
   const { user, clientId } = useSession()
   const isAdmin = user.role === 'ADMIN'
+  const [searchParams] = useSearchParams()
+  const location = useLocation()
+  // Aviso al volver de registrar una atención.
+  const notice = (location.state as { notice?: string } | null)?.notice ?? ''
 
-  const [date, setDate] = useState(todayIso)
+  const [date, setDate] = useState(() => searchParams.get('fecha') ?? todayIso())
   const [vets, setVets] = useState<Vet[]>([])
   const [statuses, setStatuses] = useState<StatusOption[]>([])
   const [selectorsError, setSelectorsError] = useState('')
@@ -241,6 +246,12 @@ export function AgendaPage() {
           </Select>
         </div>
 
+        {notice && !actionError && (
+          <p className={styles.notice} role="status">
+            <Icon name="checkCircle" size={16} /> {notice}
+          </p>
+        )}
+
         {(actionError || selectorsError) && (
           <p className={styles.error} role="alert">
             {actionError || selectorsError}
@@ -282,7 +293,12 @@ export function AgendaPage() {
               <tbody>
                 {visible.map((a) => {
                   const badge = STATUS_BADGE[a.status]
-                  const actions = allowedTransitions(a.status)
+                  // El veterinario marca "Atendida" registrando la atención (la cita pasa a
+                  // Atendida sola); el administrador no puede registrarla y la marca a mano.
+                  const canRegister = !isAdmin && isPending(a) && a.date <= todayIso()
+                  const actions = allowedTransitions(a.status).filter(
+                    (t) => isAdmin || t !== 'atendida',
+                  )
                   return (
                     <tr key={a.id}>
                       <td>
@@ -308,10 +324,18 @@ export function AgendaPage() {
                         <Badge tone={badge.tone}>{badge.label}</Badge>
                       </td>
                       <td>
-                        {actions.length === 0 ? (
+                        {actions.length === 0 && !canRegister ? (
                           <span className={styles.muted}>—</span>
                         ) : (
                           <div className={styles.actions}>
+                            {canRegister && (
+                              <ButtonLink
+                                to={`/personal/atencion/${a.id}?fecha=${a.date}`}
+                                icon="stethoscope"
+                              >
+                                Registrar atención
+                              </ButtonLink>
+                            )}
                             {actions.map((target) => (
                               <Button
                                 key={target}

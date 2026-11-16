@@ -11,6 +11,7 @@ import { NotificationsPage } from '../features/notifications/NotificationsPage'
 import { PetsPage } from '../features/pets/PetsPage'
 import { ProfilePage } from '../features/profile/ProfilePage'
 import { AgendaPage } from '../features/staff/AgendaPage'
+import { AttentionPage } from '../features/staff/AttentionPage'
 import { AppDataProvider } from './AppDataContext'
 import { RequireAuth } from './RequireAuth'
 
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="agenda" replace /> },
       { path: 'agenda', element: <AgendaPage /> },
+      { path: 'atencion/:id', element: <AttentionPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/acceso" replace /> },

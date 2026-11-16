@@ -31,11 +31,12 @@ export function statusFromDescription(description: string | null): AppointmentSt
 }
 
 /** Citas que todavía se pueden modificar o cancelar. */
-export const isPending = (a: Appointment) =>
+export const isPending = (a: Pick<Appointment, 'status'>) =>
   a.status === 'programada' || a.status === 'confirmada' || a.status === 'reprogramada'
 
 /** Pendiente y en una fecha de hoy en adelante. */
-export const isUpcoming = (a: Appointment, today: string) => isPending(a) && a.date >= today
+export const isUpcoming = (a: Pick<Appointment, 'status' | 'date'>, today: string) =>
+  isPending(a) && a.date >= today
 
 export const byDateAsc = (a: Appointment, b: Appointment) =>
   (a.date + a.start).localeCompare(b.date + b.start)
