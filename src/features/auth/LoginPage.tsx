@@ -89,7 +89,7 @@ export function LoginPage() {
           </p>
         )}
 
-        <Button type="submit" icon="arrowRight" disabled={submitting}>
+        <Button type="submit" icon="arrowRight" block disabled={submitting}>
           {submitting ? 'Entrando…' : 'inicia sesión'}
         </Button>
         <p className={styles.hint}>Un espacio exclusivo para ti y tus mascotas.</p>

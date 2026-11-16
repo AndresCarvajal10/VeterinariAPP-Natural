@@ -3,19 +3,26 @@
   --color-primary: #17695c;
   --color-primary-hover: #125a4f;
   --color-primary-soft: #e6f1ee;
+  --color-primary-deep: #115247;
   --color-heading: #1b3d36;
   --color-text: #2b3f3a;
   --color-muted: #7a8a86;
   --color-border: #dfe6e4;
   --color-surface: #ffffff;
+  --color-bg: #f3f6f5;
+  --color-sand: #f5efe6;
   --color-danger: #c0392b;
+  --color-danger-soft: #fbeceb;
   --color-focus: #17695c40;
 
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   --radius-sm: 8px;
   --radius-md: 12px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px #1b3d360d, 0 4px 16px #1b3d3608;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -24,4 +31,6 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-8: 48px;
+
+  --container: 1248px;
 }

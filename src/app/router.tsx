@@ -1,7 +1,12 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
+import { AppShell } from '../components/layout/AppShell'
+import { AppointmentFormPage } from '../features/appointments/AppointmentFormPage'
+import { AppointmentsPage } from '../features/appointments/AppointmentsPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { HomePage } from '../features/home/HomePage'
+import { NotificationsPage } from '../features/notifications/NotificationsPage'
+import { AppDataProvider } from './AppDataContext'
 import { RequireAuth } from './RequireAuth'
 
 export const router = createBrowserRouter([
@@ -9,11 +14,26 @@ export const router = createBrowserRouter([
   { path: '/acceso', element: <LoginPage /> },
   { path: '/registro', element: <RegisterPage /> },
   {
-    path: '/inicio',
+    // Zona del cliente: requiere sesión y comparte el estado de citas y notificaciones.
     element: (
       <RequireAuth>
-        <HomePage />
+        <AppDataProvider>
+          <Outlet />
+        </AppDataProvider>
       </RequireAuth>
     ),
+    children: [
+      {
+        element: <AppShell />,
+        children: [
+          { path: '/inicio', element: <HomePage /> },
+          { path: '/mis-citas', element: <AppointmentsPage /> },
+          { path: '/reservar', element: <AppointmentFormPage /> },
+          { path: '/mis-citas/:id/modificar', element: <AppointmentFormPage /> },
+          { path: '/notificaciones', element: <NotificationsPage /> },
+        ],
+      },
+    ],
   },
+  { path: '*', element: <Navigate to="/acceso" replace /> },
 ])

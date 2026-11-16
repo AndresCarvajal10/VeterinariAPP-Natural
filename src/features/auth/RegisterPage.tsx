@@ -170,7 +170,7 @@ export function RegisterPage() {
           </p>
         )}
 
-        <Button type="submit" icon="arrowRight" disabled={submitting}>
+        <Button type="submit" icon="arrowRight" block disabled={submitting}>
           {submitting ? 'Creando tu cuenta…' : 'Crear mi cuenta'}
         </Button>
         <p className={styles.note}>

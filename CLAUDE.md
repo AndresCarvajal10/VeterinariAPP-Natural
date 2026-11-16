@@ -21,7 +21,8 @@ There is no test runner configured. `pnpm build` is the type-check gate; `tsconf
 ## Architecture
 
 - `src/main.tsx` imports the global styles (`styles/tokens.css`, then `styles/global.css`) and mounts `App`, which only renders `RouterProvider`.
-- `src/app/router.tsx` — single `createBrowserRouter` route table. `/` redirects to `/acceso` (login); `/registro` is sign-up. Add new pages here.
+- `src/app/router.tsx` — single `createBrowserRouter` route table. Public: `/acceso` (login), `/registro`. Private client area (wrapped in `RequireAuth` + `AppDataProvider`, rendered inside `components/layout/AppShell`): `/inicio`, `/mis-citas`, `/reservar`, `/mis-citas/:id/modificar`, `/notificaciones`. Add new pages here.
+- **Mock data:** the client-area pages (built from the Figma prototype, Jira VET-40) still read from `src/data/mock.ts` (tutor, pets, services, vets, appointments, notifications, a fixed `TODAY`) through `app/AppDataContext.tsx` and `data/lookup.ts`, typed by `src/types/index.ts`. Replacing these with API calls is pending; only login/register talk to the backend so far.
 - `src/features/<feature>/` — feature-scoped pages, styles and logic (e.g. `features/auth/` holds `LoginPage`, `RegisterPage`, a shared `AuthForm.module.css`, and `validation.ts`).
 - `src/components/ui/` — reusable presentational primitives (`Button`, `TextField`, `Checkbox`, `Logo`, `Icon`), each with a co-located `*.module.css`.
 - `src/components/layout/` — page shells. `AuthLayout` provides the hero side panel, the top-right prompt/link, and the footer; auth pages pass their form as children.
@@ -34,7 +35,12 @@ There is no test runner configured. `pnpm build` is the type-check gate; `tsconf
 - `TextField` extends native input props, wires up `label`/`aria-invalid`/`aria-describedby` via `useId`, and automatically adds a show/hide toggle when `type="password"`.
 - Forms are uncontrolled: read values with `FormData` in the submit handler, validate with helpers from the feature's `validation.ts`, and store per-field error messages in state passed to `TextField`'s `error` prop. Forms use `noValidate` so custom validation runs instead of the browser's.
 - API calls go through `apiRequest` in `src/lib/api.ts`, which adds the Bearer token and throws `ApiError` (with the backend's user-facing message) whenever `responseCode !== "0000"`. Feature-level calls live next to the feature (e.g. `features/auth/authApi.ts`).
-- Session (token, expiry, `InfoUser`) is stored by `src/lib/session.ts` in `localStorage` when "Recordarme" is checked, otherwise `sessionStorage`. Wrap private routes in `RequireAuth` (`src/app/RequireAuth.tsx`); `/inicio` is a placeholder landing page after login.
+- Session (token, expiry, `InfoUser`) is stored by `src/lib/session.ts` in `localStorage` when "Recordarme" is checked, otherwise `sessionStorage`. Private routes are guarded by `RequireAuth` (`src/app/RequireAuth.tsx`).
+- `Button` fits its content by default; pass `block` for full width. `ButtonLink` is the router-link variant.
+
+## Backend is read-only
+
+Never edit the backend repo from here — another session develops it. When the frontend needs a backend change, write it up for the user to pass on.
 
 ## Backend
 
