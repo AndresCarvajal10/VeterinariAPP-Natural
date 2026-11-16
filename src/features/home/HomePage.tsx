@@ -1,0 +1,196 @@
+import { Link } from 'react-router-dom'
+import { useAppData } from '../../app/AppDataContext'
+import { PageHeader } from '../../components/layout/PageHeader'
+import { Badge } from '../../components/ui/Badge'
+import { ButtonLink } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { Icon, type IconName } from '../../components/ui/Icon'
+import { LinkButton } from '../../components/ui/LinkButton'
+import { PetAvatar } from '../../components/ui/PetAvatar'
+import { petById, serviceById, vetById } from '../../data/lookup'
+import { CLINIC, CLINIC_HOURS, CLINIC_PHONE, TODAY, pets, tutor } from '../../data/mock'
+import { dayAndMonth, dayNumber, monthAbbr, weekdayLong } from '../../utils/date'
+import styles from './HomePage.module.css'
+
+interface QuickAction {
+  icon: IconName
+  title: string
+  hint: string
+  to?: string
+  href?: string
+}
+
+export function HomePage() {
+  const { appointments, unreadCount } = useAppData()
+
+  const upcoming = appointments
+    .filter((a) => a.status === 'confirmada' && a.date >= TODAY)
+    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+  const [next, ...others] = upcoming
+  const following = others[0]
+
+  const actions: QuickAction[] = [
+    { icon: 'calendarPlus', title: 'Reservar una cita', hint: 'Elige el mejor momento', to: '/reservar' },
+    { icon: 'edit', title: 'Modificar mi cita', hint: 'Adáptala a tus planes', to: '/mis-citas' },
+    {
+      icon: 'bell',
+      title: 'Mis notificaciones',
+      hint: `${unreadCount} novedades sin leer`,
+      to: '/notificaciones',
+    },
+    {
+      icon: 'phone',
+      title: 'Contactar con mi clínica',
+      hint: 'Estamos para ayudarte',
+      href: `tel:${CLINIC_PHONE.replace(/\s/g, '')}`,
+    },
+  ]
+
+  return (
+    <>
+      <PageHeader
+        title={`Hola, ${tutor.firstName}. Cuidar empieza aquí.`}
+        subtitle={`Hoy es ${dayAndMonth(TODAY)}. ${pets.map((p) => p.name).join(' y ')} están en buenas manos.`}
+        action={
+          <ButtonLink to="/reservar" icon="plus">
+            Reservar cita
+          </ButtonLink>
+        }
+      />
+
+      <div className={styles.top}>
+        {next ? (
+          <Card tone="deep" className={styles.hero}>
+            <div className={styles.heroHead}>
+              <span className={styles.eyebrow}>
+                Tu próxima cita · {next.date === TODAY ? 'Hoy' : weekdayLong(next.date)}
+              </span>
+              <Badge tone="onDark">Confirmada</Badge>
+            </div>
+            <div className={styles.heroBody}>
+              <PetAvatar name={petById(next.petId).name} size={100} />
+              <div>
+                <h2 className={styles.heroTitle}>Un pequeño gesto, mucha protección.</h2>
+                <p className={styles.heroSub}>
+                  {petById(next.petId).name} · {serviceById(next.serviceId).name} ·{' '}
+                  {vetById(next.vetId).name}
+                </p>
+              </div>
+            </div>
+            <div className={styles.heroMeta}>
+              <span>
+                <Icon name="clock" size={16} />
+                <strong>
+                  {dayNumber(next.date)} {monthAbbr(next.date).toLowerCase()} · {next.start}–{next.end}
+                </strong>
+              </span>
+              <span>
+                <Icon name="mapPin" size={16} />
+                Madrid Centro
+              </span>
+            </div>
+            <div className={styles.heroFoot}>
+              <span>Recuerda traer su cartilla sanitaria.</span>
+              <ButtonLink to="/mis-citas" variant="secondary" icon="arrowRight">
+                Ver mi cita
+              </ButtonLink>
+            </div>
+          </Card>
+        ) : (
+          <Card className={styles.hero}>
+            <h2 className={styles.sectionTitle}>No tienes citas próximas</h2>
+            <p className={styles.muted}>Reserva una cita cuando lo necesites.</p>
+          </Card>
+        )}
+
+        <Card className={styles.pets}>
+          <div className={styles.petsHead}>
+            <h2 className={styles.sectionTitle}>Mis mascotas</h2>
+            <span className={styles.petCount}>{pets.length}</span>
+          </div>
+          <ul className={styles.petList}>
+            {pets.map((pet) => (
+              <li key={pet.id} className={styles.pet}>
+                <PetAvatar name={pet.name} size={48} photoUrl={pet.photoUrl} />
+                <div>
+                  <strong>{pet.name}</strong>
+                  <p className={styles.muted}>
+                    {pet.breed} · {pet.age}
+                  </p>
+                  <LinkButton>Ver sus cuidados →</LinkButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className={styles.petsFoot}>
+            <LinkButton>+ Añadir una mascota a mi familia</LinkButton>
+          </div>
+        </Card>
+      </div>
+
+      <h2 className={styles.sectionTitle}>¿Qué necesitas hoy?</h2>
+      <div className={styles.actions}>
+        {actions.map((action) => {
+          const content = (
+            <>
+              <Icon name={action.icon} size={20} className={styles.actionIcon} />
+              <span className={styles.actionText}>
+                <strong>{action.title}</strong>
+                <small>{action.hint}</small>
+              </span>
+              <Icon name="chevronRight" size={16} className={styles.actionChevron} />
+            </>
+          )
+          return action.to ? (
+            <Link key={action.title} to={action.to} className={styles.action}>
+              {content}
+            </Link>
+          ) : (
+            <a key={action.title} href={action.href} className={styles.action}>
+              {content}
+            </a>
+          )
+        })}
+      </div>
+
+      <div className={styles.bottom}>
+        <Card>
+          <div className={styles.calendarHead}>
+            <h2 className={styles.sectionTitle}>También en tu calendario</h2>
+            <Link to="/mis-citas">Ver mis citas →</Link>
+          </div>
+          {following ? (
+            <div className={styles.calendarItem}>
+              <span className={styles.dateTile}>
+                <small>{monthAbbr(following.date)}</small>
+                <strong>{dayNumber(following.date)}</strong>
+              </span>
+              <div className={styles.calendarText}>
+                <strong>
+                  {petById(following.petId).name} · {serviceById(following.serviceId).name}
+                </strong>
+                <p className={styles.muted}>
+                  {weekdayLong(following.date)} · {following.start} · {vetById(following.vetId).name}
+                </p>
+              </div>
+              <Badge>Confirmada</Badge>
+            </div>
+          ) : (
+            <p className={styles.muted}>No tienes más citas en tu calendario.</p>
+          )}
+        </Card>
+
+        <Card tone="sand" className={styles.help}>
+          <h2 className={styles.helpTitle}>
+            <Icon name="heartPulse" size={18} /> Cerca de ti, también desde casa
+          </h2>
+          <p className={styles.muted}>
+            ¿Tienes dudas antes de venir? Llámanos al {CLINIC_PHONE}. {CLINIC_HOURS}.
+          </p>
+          <LinkButton>Ver información de mi clínica ↗</LinkButton>
+          <span className={styles.srOnly}>{CLINIC}</span>
+        </Card>
+      </div>
+    </>
+  )
+}
