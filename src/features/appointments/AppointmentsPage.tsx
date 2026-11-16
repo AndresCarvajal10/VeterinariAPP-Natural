@@ -6,8 +6,7 @@ import { ButtonLink } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { Select } from '../../components/ui/Select'
 import { Tabs } from '../../components/ui/Tabs'
-import { petById } from '../../data/lookup'
-import { CLINIC_PHONE, TODAY, pets } from '../../data/mock'
+import { CLINIC_PHONE, TODAY } from '../../data/mock'
 import { monthYear } from '../../utils/date'
 import type { Appointment } from '../../types'
 import { AppointmentCard } from './AppointmentCard'
@@ -23,7 +22,8 @@ const emptyText: Record<Tab, string> = {
 }
 
 export function AppointmentsPage() {
-  const { appointments, cancelAppointment } = useAppData()
+  // allPets: las citas pasadas pueden ser de una mascota que ya está inactiva.
+  const { appointments, cancelAppointment, allPets, petById } = useAppData()
   const [tab, setTab] = useState<Tab>('proximas')
   const [petId, setPetId] = useState('todas')
   const [toCancel, setToCancel] = useState<Appointment | null>(null)
@@ -79,7 +79,7 @@ export function AppointmentsPage() {
           onChange={(e) => setPetId(e.target.value)}
         >
           <option value="todas">Todas mis mascotas</option>
-          {pets.map((p) => (
+          {allPets.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>

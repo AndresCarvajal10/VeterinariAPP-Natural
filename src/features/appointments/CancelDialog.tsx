@@ -3,8 +3,9 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { PetAvatar } from '../../components/ui/PetAvatar'
 import { Select } from '../../components/ui/Select'
-import { petById, serviceById, vetById } from '../../data/lookup'
-import { tutor } from '../../data/mock'
+import { useAppData } from '../../app/AppDataContext'
+import { useSession } from '../../app/SessionContext'
+import { serviceById, vetById } from '../../data/lookup'
 import { longDate } from '../../utils/date'
 import type { Appointment } from '../../types'
 import styles from './CancelDialog.module.css'
@@ -21,6 +22,8 @@ const REASONS = ['Prefiero no indicarlo', 'Cambio de planes', 'Otro motivo']
 export function CancelDialog({ appointment, onClose, onConfirm }: CancelDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [reason, setReason] = useState(REASONS[0])
+  const { petById } = useAppData()
+  const { tutor } = useSession()
   const pet = petById(appointment.petId)
 
   useEffect(() => {

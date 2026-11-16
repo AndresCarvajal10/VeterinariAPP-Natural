@@ -1,10 +1,11 @@
+import { useAppData } from '../../app/AppDataContext'
+import { useSession } from '../../app/SessionContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Icon } from '../../components/ui/Icon'
 import { PetAvatar } from '../../components/ui/PetAvatar'
-import { petById, serviceById, vetById } from '../../data/lookup'
-import { tutor } from '../../data/mock'
+import { serviceById, vetById } from '../../data/lookup'
 import { shortDate } from '../../utils/date'
 import type { Appointment } from '../../types'
 import styles from './AppointmentCard.module.css'
@@ -21,6 +22,8 @@ const statusBadge = {
 } as const
 
 export function AppointmentCard({ appointment, onCancel }: AppointmentCardProps) {
+  const { petById } = useAppData()
+  const { tutor } = useSession()
   const pet = petById(appointment.petId)
   const badge = statusBadge[appointment.status]
   const editable = appointment.status === 'confirmada'

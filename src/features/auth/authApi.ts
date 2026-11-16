@@ -1,4 +1,4 @@
-import { apiRequest, type ApiEnvelope } from '../../lib/api'
+import { ApiError, apiRequest, type ApiEnvelope } from '../../lib/api'
 import { saveSession, type Session, type SessionUser } from '../../lib/session'
 
 interface LoginResponse extends ApiEnvelope<SessionUser> {
@@ -34,6 +34,13 @@ export async function login(username: string, password: string, remember: boolea
     body: { username: normalizeUsername(username), password },
     auth: false,
   })
+  // Un backend anterior a la autenticación con JWT responde sin token: no se puede continuar.
+  if (!response.token || !response.expiresIn) {
+    throw new ApiError(
+      'El servidor no devolvió un token de sesión. Comprueba que el backend esté actualizado.',
+      'NO_TOKEN',
+    )
+  }
   const session: Session = {
     token: response.token,
     expiresAt: Date.now() + response.expiresIn * 1000,

@@ -33,7 +33,8 @@ export function RegisterPage() {
     const data = new FormData(event.currentTarget)
     const get = (name: string) => String(data.get(name) ?? '').trim()
     const password = String(data.get('password') ?? '')
-    const email = get('email')
+    // Se guarda en minúsculas: es también el username y el backend lo compara de forma exacta.
+    const email = get('email').toLowerCase()
 
     const next: Errors = {}
     if (!get('firstName')) next.firstName = 'Introduce tu nombre.'

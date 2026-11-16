@@ -1,7 +1,8 @@
 import { Card } from '../../components/ui/Card'
 import { Icon, type IconName } from '../../components/ui/Icon'
 import { PetAvatar } from '../../components/ui/PetAvatar'
-import { CLINIC, tutor } from '../../data/mock'
+import { useSession } from '../../app/SessionContext'
+import { CLINIC } from '../../data/mock'
 import { addMinutes, euros, fullDate } from '../../utils/date'
 import type { Pet, Service, Vet } from '../../types'
 import styles from './BookingSummary.module.css'
@@ -17,6 +18,7 @@ interface BookingSummaryProps {
 }
 
 export function BookingSummary({ title, pet, service, vet, date, time, tip }: BookingSummaryProps) {
+  const { tutor } = useSession()
   const rows: { icon: IconName; text: string }[] = [
     { icon: 'clipboard', text: service.name },
     { icon: 'calendar', text: date ? fullDate(date) : 'Elige un día' },

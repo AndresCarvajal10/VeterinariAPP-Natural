@@ -281,3 +281,7 @@
     flex-wrap: wrap;
   }
 }
+
+.petLink {
+  font-size: 12px;
+}

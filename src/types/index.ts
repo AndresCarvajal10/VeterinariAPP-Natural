@@ -6,6 +6,12 @@ export interface Pet {
   /** Ej.: "3 años" */
   age: string
   photoUrl?: string
+  /** Campos que llegan de la API (las mascotas de ejemplo no los tienen). */
+  ageYears?: number
+  gender?: string
+  breedId?: number
+  /** Una mascota inactiva no se puede agendar; conserva su historial. */
+  active?: boolean
 }
 
 export type AppointmentStatus = 'confirmada' | 'cancelada' | 'anterior'

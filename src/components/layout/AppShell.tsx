@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAppData } from '../../app/AppDataContext'
-import { CLINIC, tutor } from '../../data/mock'
+import { useSession } from '../../app/SessionContext'
+import { CLINIC } from '../../data/mock'
 import { Icon } from '../ui/Icon'
 import { Logo } from '../ui/Logo'
 import styles from './AppShell.module.css'
@@ -10,7 +12,8 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 
 export function AppShell() {
   const { unreadCount } = useAppData()
-  const initials = `${tutor.firstName[0]}${tutor.lastName[0]}`
+  const { tutor, logout } = useSession()
+  const initials = `${tutor.firstName.charAt(0)}${tutor.lastName.charAt(0)}`.toUpperCase()
 
   return (
     <div className={styles.shell}>
@@ -27,22 +30,21 @@ export function AppShell() {
             <NavLink to="/mis-citas" className={navClass}>
               Mis citas
             </NavLink>
+            <NavLink to="/mis-mascotas" className={navClass}>
+              Mis mascotas
+            </NavLink>
             <NavLink to="/notificaciones" className={navClass}>
               Notificaciones
               {unreadCount > 0 && <span className={styles.count}>{unreadCount}</span>}
             </NavLink>
           </nav>
 
-          <div className={styles.user}>
-            <span className={styles.userAvatar}>{initials}</span>
-            <span className={styles.userText}>
-              <strong>
-                {tutor.firstName} {tutor.lastName}
-              </strong>
-              <small>Mi espacio personal</small>
-            </span>
-            <Icon name="chevronDown" size={14} className={styles.userChevron} />
-          </div>
+          <UserMenu
+            initials={initials}
+            name={`${tutor.firstName} ${tutor.lastName}`}
+            email={tutor.email}
+            onLogout={logout}
+          />
         </div>
       </header>
 
@@ -58,6 +60,71 @@ export function AppShell() {
           <a href="#privacidad">Privacidad</a>
         </span>
       </footer>
+    </div>
+  )
+}
+
+interface UserMenuProps {
+  initials: string
+  name: string
+  email: string
+  onLogout: () => void
+}
+
+function UserMenu({ initials, name, email, onLogout }: UserMenuProps) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  // Se cierra al elegir una opción, al pulsar fuera o con Escape.
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div className={styles.user} ref={ref}>
+      <button
+        type="button"
+        className={styles.userButton}
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className={styles.userAvatar}>{initials}</span>
+        <span className={styles.userText}>
+          <strong>{name}</strong>
+          <small>Mi espacio personal</small>
+        </span>
+        <Icon name="chevronDown" size={14} className={styles.userChevron} />
+      </button>
+
+      {open && (
+        <div className={styles.menu}>
+          <div className={styles.menuHead}>
+            <strong>{name}</strong>
+            <small>{email}</small>
+          </div>
+          <Link to="/mis-mascotas" className={styles.menuItem} onClick={() => setOpen(false)}>
+            <Icon name="paw" size={16} />
+            Mis mascotas
+          </Link>
+          <button type="button" className={styles.menuItem} onClick={onLogout}>
+            <Icon name="arrowRight" size={16} />
+            Cerrar sesión
+          </button>
+        </div>
+      )}
     </div>
   )
 }

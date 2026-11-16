@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAppData } from '../../app/AppDataContext'
+import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Badge } from '../../components/ui/Badge'
 import { ButtonLink } from '../../components/ui/Button'
@@ -7,8 +8,8 @@ import { Card } from '../../components/ui/Card'
 import { Icon, type IconName } from '../../components/ui/Icon'
 import { LinkButton } from '../../components/ui/LinkButton'
 import { PetAvatar } from '../../components/ui/PetAvatar'
-import { petById, serviceById, vetById } from '../../data/lookup'
-import { CLINIC, CLINIC_HOURS, CLINIC_PHONE, TODAY, pets, tutor } from '../../data/mock'
+import { serviceById, vetById } from '../../data/lookup'
+import { CLINIC, CLINIC_HOURS, CLINIC_PHONE, TODAY } from '../../data/mock'
 import { dayAndMonth, dayNumber, monthAbbr, weekdayLong } from '../../utils/date'
 import styles from './HomePage.module.css'
 
@@ -20,8 +21,21 @@ interface QuickAction {
   href?: string
 }
 
+/** "Luna", "Luna y Nube", "Luna, Nube y Coco". */
+const joinNames = (names: string[]) =>
+  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`
+
 export function HomePage() {
-  const { appointments, unreadCount } = useAppData()
+  const { appointments, unreadCount, pets, petsStatus, petsError, reloadPets, petById } =
+    useAppData()
+  const { tutor } = useSession()
+
+  const petsLine =
+    petsStatus !== 'ready'
+      ? ''
+      : pets.length === 0
+        ? ' Añade a tu mascota para empezar a cuidarla.'
+        : ` ${joinNames(pets.map((p) => p.name))} ${pets.length === 1 ? 'está' : 'están'} en buenas manos.`
 
   const upcoming = appointments
     .filter((a) => a.status === 'confirmada' && a.date >= TODAY)
@@ -50,7 +64,7 @@ export function HomePage() {
     <>
       <PageHeader
         title={`Hola, ${tutor.firstName}. Cuidar empieza aquí.`}
-        subtitle={`Hoy es ${dayAndMonth(TODAY)}. ${pets.map((p) => p.name).join(' y ')} están en buenas manos.`}
+        subtitle={`Hoy es ${dayAndMonth(TODAY)}.${petsLine}`}
         action={
           <ButtonLink to="/reservar" icon="plus">
             Reservar cita
@@ -106,24 +120,39 @@ export function HomePage() {
         <Card className={styles.pets}>
           <div className={styles.petsHead}>
             <h2 className={styles.sectionTitle}>Mis mascotas</h2>
-            <span className={styles.petCount}>{pets.length}</span>
+            {petsStatus === 'ready' && <span className={styles.petCount}>{pets.length}</span>}
           </div>
-          <ul className={styles.petList}>
-            {pets.map((pet) => (
-              <li key={pet.id} className={styles.pet}>
-                <PetAvatar name={pet.name} size={48} photoUrl={pet.photoUrl} />
-                <div>
-                  <strong>{pet.name}</strong>
-                  <p className={styles.muted}>
-                    {pet.breed} · {pet.age}
-                  </p>
-                  <LinkButton>Ver sus cuidados →</LinkButton>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {petsStatus === 'loading' && <p className={styles.muted}>Cargando tus mascotas…</p>}
+          {petsStatus === 'error' && (
+            <p className={styles.muted} role="alert">
+              {petsError} <LinkButton onClick={() => void reloadPets()}>Reintentar</LinkButton>
+            </p>
+          )}
+          {petsStatus === 'ready' && pets.length === 0 && (
+            <p className={styles.muted}>Todavía no has añadido a ninguna mascota.</p>
+          )}
+          {pets.length > 0 && (
+            <ul className={styles.petList}>
+              {pets.map((pet) => (
+                <li key={pet.id} className={styles.pet}>
+                  <PetAvatar name={pet.name} size={48} photoUrl={pet.photoUrl} />
+                  <div>
+                    <strong>{pet.name}</strong>
+                    <p className={styles.muted}>
+                      {pet.breed} · {pet.age}
+                    </p>
+                    <Link to="/mis-mascotas" className={styles.petLink}>
+                      Ver su ficha →
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className={styles.petsFoot}>
-            <LinkButton>+ Añadir una mascota a mi familia</LinkButton>
+            <Link to="/mis-mascotas?nueva=1" className={styles.petLink}>
+              + Añadir una mascota a mi familia
+            </Link>
           </div>
         </Card>
       </div>

@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { Icon } from '../../components/ui/Icon'
 import { TextField } from '../../components/ui/TextField'
 import { ApiError } from '../../lib/api'
+import { getSession } from '../../lib/session'
 import { login } from './authApi'
 import styles from './AuthForm.module.css'
 
@@ -16,9 +17,11 @@ interface Errors {
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const expired = searchParams.get('sesion') === 'expirada'
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -43,6 +46,9 @@ export function LoginPage() {
       setSubmitting(false)
     }
   }
+
+  // Con una sesión válida no tiene sentido volver a pedir las credenciales.
+  if (!submitting && getSession()) return <Navigate to="/inicio" replace />
 
   return (
     <AuthLayout
@@ -83,10 +89,16 @@ export function LoginPage() {
           </div>
         </div>
 
-        {formError && (
+        {formError ? (
           <p className={styles.formError} role="alert">
             {formError}
           </p>
+        ) : (
+          expired && (
+            <p className={styles.formError} role="status">
+              Tu sesión ha caducado. Vuelve a iniciar sesión para continuar.
+            </p>
+          )
         )}
 
         <Button type="submit" icon="arrowRight" block disabled={submitting}>

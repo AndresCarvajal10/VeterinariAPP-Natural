@@ -6,6 +6,7 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { HomePage } from '../features/home/HomePage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
+import { PetsPage } from '../features/pets/PetsPage'
 import { AppDataProvider } from './AppDataContext'
 import { RequireAuth } from './RequireAuth'
 
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
           { path: '/mis-citas', element: <AppointmentsPage /> },
           { path: '/reservar', element: <AppointmentFormPage /> },
           { path: '/mis-citas/:id/modificar', element: <AppointmentFormPage /> },
+          { path: '/mis-mascotas', element: <PetsPage /> },
           { path: '/notificaciones', element: <NotificationsPage /> },
         ],
       },

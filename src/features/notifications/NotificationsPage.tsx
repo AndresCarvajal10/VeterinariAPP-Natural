@@ -8,7 +8,7 @@ import { Icon } from '../../components/ui/Icon'
 import { LinkButton } from '../../components/ui/LinkButton'
 import { Tabs } from '../../components/ui/Tabs'
 import { Toggle } from '../../components/ui/Toggle'
-import { tutor } from '../../data/mock'
+import { useSession } from '../../app/SessionContext'
 import type { AppNotification } from '../../types'
 import styles from './NotificationsPage.module.css'
 
@@ -28,6 +28,7 @@ const groups = [
 
 export function NotificationsPage() {
   const { notifications, unreadCount, markAllRead } = useAppData()
+  const { tutor } = useSession()
   const [filter, setFilter] = useState<Filter>('todas')
   const [prefs, setPrefs] = useState({ reminders: true, confirmations: true, tips: false })
   const [saved, setSaved] = useState(false)

@@ -10,8 +10,10 @@ import { Icon } from '../../components/ui/Icon'
 import { PetAvatar } from '../../components/ui/PetAvatar'
 import { Select } from '../../components/ui/Select'
 import { Textarea } from '../../components/ui/Textarea'
-import { petById, serviceById, vetById } from '../../data/lookup'
-import { CLINIC, pets, services, tutor, vets } from '../../data/mock'
+import { useSession } from '../../app/SessionContext'
+import { serviceById, vetById } from '../../data/lookup'
+import { CLINIC, services, vets } from '../../data/mock'
+import { PetsStatusCard } from '../pets/PetsStatusCard'
 import { addMinutes, longDate } from '../../utils/date'
 import type { Appointment } from '../../types'
 import { BookingSummary } from './BookingSummary'
@@ -22,7 +24,20 @@ import styles from './AppointmentFormPage.module.css'
 /** Reserva (sin `appointment`) o modificación (con `appointment`) de una cita. */
 export function AppointmentFormPage() {
   const { id } = useParams()
-  const { appointments } = useAppData()
+  const { appointments, pets, petsStatus } = useAppData()
+
+  // Para reservar hace falta al menos una mascota activa.
+  if (petsStatus !== 'ready' || (!id && pets.length === 0)) {
+    return (
+      <>
+        <PageHeader
+          breadcrumb={[{ label: 'Mis citas', to: '/mis-citas' }, { label: 'Nueva reserva' }]}
+          title="Un momento para su bienestar."
+        />
+        <PetsStatusCard emptyText="Para reservar una cita, primero añade a tu mascota." />
+      </>
+    )
+  }
 
   if (!id) return <AppointmentForm />
   const appointment = appointments.find((a) => a.id === id && a.status === 'confirmada')
@@ -32,7 +47,8 @@ export function AppointmentFormPage() {
 
 function AppointmentForm({ appointment }: { appointment?: Appointment }) {
   const navigate = useNavigate()
-  const { addAppointment, updateAppointment } = useAppData()
+  const { addAppointment, updateAppointment, pets, petById } = useAppData()
+  const { tutor } = useSession()
   const editing = Boolean(appointment)
 
   const [petId, setPetId] = useState(appointment?.petId ?? pets[0].id)
