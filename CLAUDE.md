@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Frontend for **Vetalia**, a veterinary client portal for pet owners ("Portal de tutores"). React 19 + TypeScript + Vite, routing via `react-router-dom` v7. All UI copy, comments and route paths are in **Spanish** — keep new text consistent with that.
+
+## Commands
+
+Package manager is **pnpm** (`pnpm-lock.yaml`).
+
+- `pnpm install` — install dependencies
+- `pnpm dev` — Vite dev server with HMR
+- `pnpm build` — type-check (`tsc -b`) then production build to `dist/`
+- `pnpm lint` — ESLint (flat config in `eslint.config.js`)
+- `pnpm preview` — serve the production build
+
+There is no test runner configured. `pnpm build` is the type-check gate; `tsconfig.app.json` enables `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` (use `import type` for type-only imports) and `erasableSyntaxOnly` (no `enum`s or parameter properties).
+
+## Architecture
+
+- `src/main.tsx` imports the global styles (`styles/tokens.css`, then `styles/global.css`) and mounts `App`, which only renders `RouterProvider`.
+- `src/app/router.tsx` — single `createBrowserRouter` route table. `/` redirects to `/acceso` (login); `/registro` is sign-up. Add new pages here.
+- `src/features/<feature>/` — feature-scoped pages, styles and logic (e.g. `features/auth/` holds `LoginPage`, `RegisterPage`, a shared `AuthForm.module.css`, and `validation.ts`).
+- `src/components/ui/` — reusable presentational primitives (`Button`, `TextField`, `Checkbox`, `Logo`, `Icon`), each with a co-located `*.module.css`.
+- `src/components/layout/` — page shells. `AuthLayout` provides the hero side panel, the top-right prompt/link, and the footer; auth pages pass their form as children.
+
+### Conventions
+
+- Named exports for components (only `App` is a default export).
+- Styling uses **CSS Modules** plus design tokens defined as CSS custom properties in `src/styles/tokens.css` (`--color-*`, `--space-*`, `--radius-*`, `--font-sans`). Use tokens rather than hard-coded values. The current token values are estimates from Figma screenshots and are meant to be replaced with the real Figma variables.
+- Icons: `Icon` renders single-path 24×24 stroke SVGs from an inline `paths` map; add a new icon by adding an entry there (the `IconName` type updates automatically). No icon library is used.
+- `TextField` extends native input props, wires up `label`/`aria-invalid`/`aria-describedby` via `useId`, and automatically adds a show/hide toggle when `type="password"`.
+- Forms are uncontrolled: read values with `FormData` in the submit handler, validate with helpers from the feature's `validation.ts`, and store per-field error messages in state passed to `TextField`'s `error` prop. Forms use `noValidate` so custom validation runs instead of the browser's.
+- API calls go through `apiRequest` in `src/lib/api.ts`, which adds the Bearer token and throws `ApiError` (with the backend's user-facing message) whenever `responseCode !== "0000"`. Feature-level calls live next to the feature (e.g. `features/auth/authApi.ts`).
+- Session (token, expiry, `InfoUser`) is stored by `src/lib/session.ts` in `localStorage` when "Recordarme" is checked, otherwise `sessionStorage`. Wrap private routes in `RequireAuth` (`src/app/RequireAuth.tsx`); `/inicio` is a placeholder landing page after login.
+
+## Backend
+
+The API is being developed in parallel at `../../BACKEND/proyectoIntegradorBackendd` (Spring Boot, port 8080, has its own `CLAUDE.md` — read it before integrating). Key facts for the frontend:
+
+- All routes are under `/integrador/...`. In dev, `vite.config.ts` proxies `/integrador` to `http://localhost:8080`, so the frontend calls relative paths; for production set `VITE_API_URL`. The backend needs its PostgreSQL database running to start.
+- Every response is an envelope `{ responseCode, responseDesc, responseObj }`. Business errors come back with **HTTP 200** — check `responseCode === "0000"` for success, not the HTTP status. Only 401 (code `6618`) and 403 (`6619`) use real status codes.
+- `POST /integrador/login` takes `{ username, password }` and returns `token` + `expiresIn` (seconds) at the top level, user info (`InfoUser`, incl. `role`: ADMIN / VETERINARIO / CLIENTE) in `responseObj`. Send `Authorization: Bearer <token>` on every other call (the SSE endpoint `/integrador/notifications/connection` takes `?token=` instead).
+- `POST /integrador/register` requires `nombre, apellido, direccion, telefono, email, username, password` (password 8–72 chars).
+- Users registered from the web use their **email (lowercased) as `username`**, so the login form's "email" field is sent as `username`. Staff accounts created in the backend may have usernames without `@`; those are sent unchanged. The register form's English field names (`firstName`, `phone`, `address`…) are mapped to the Spanish DTO in `RegisterPage`.
+- `/register` returns no token, so the register page logs in right after a successful registration.

@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { Icon } from '../../components/ui/Icon'
 import { TextField } from '../../components/ui/TextField'
-import { isValidEmail } from './validation'
+import { ApiError } from '../../lib/api'
+import { login } from './authApi'
 import styles from './AuthForm.module.css'
 
 interface Errors {
@@ -14,18 +15,33 @@ interface Errors {
 }
 
 export function LoginPage() {
+  const navigate = useNavigate()
   const [errors, setErrors] = useState<Errors>({})
+  const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const email = String(data.get('email') ?? '')
+    const email = String(data.get('email') ?? '').trim()
     const password = String(data.get('password') ?? '')
 
     const next: Errors = {}
-    if (!isValidEmail(email)) next.email = 'Introduce un correo electrónico válido.'
+    // Se acepta también un username sin @ (cuentas de personal creadas por el administrador).
+    if (!email) next.email = 'Introduce tu correo electrónico o usuario.'
     if (!password) next.password = 'Introduce tu contraseña.'
     setErrors(next)
+    setFormError('')
+    if (Object.keys(next).length) return
+
+    setSubmitting(true)
+    try {
+      await login(email, password, data.get('remember') !== null)
+      navigate('/inicio', { replace: true })
+    } catch (error) {
+      setFormError(error instanceof ApiError ? error.message : 'No se pudo iniciar sesión.')
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -46,9 +62,10 @@ export function LoginPage() {
           <TextField
             label="Correo electrónico"
             name="email"
-            type="email"
+            type="text"
+            inputMode="email"
             icon="mail"
-            autoComplete="email"
+            autoComplete="username"
             placeholder="tucorreo@email.com"
             error={errors.email}
           />
@@ -66,8 +83,14 @@ export function LoginPage() {
           </div>
         </div>
 
-        <Button type="submit" icon="arrowRight">
-          inicia sesión
+        {formError && (
+          <p className={styles.formError} role="alert">
+            {formError}
+          </p>
+        )}
+
+        <Button type="submit" icon="arrowRight" disabled={submitting}>
+          {submitting ? 'Entrando…' : 'inicia sesión'}
         </Button>
         <p className={styles.hint}>Un espacio exclusivo para ti y tus mascotas.</p>
 

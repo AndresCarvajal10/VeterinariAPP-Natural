@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/Checkbox'
 import { Icon } from '../../components/ui/Icon'
 import { TextField } from '../../components/ui/TextField'
-import { isValidEmail, isValidPassword } from './validation'
+import { ApiError } from '../../lib/api'
+import { login, register } from './authApi'
+import { isValidEmail, isValidPassword, MAX_EMAIL_LENGTH } from './validation'
 import styles from './AuthForm.module.css'
 
 type Field =
@@ -12,6 +15,7 @@ type Field =
   | 'lastName'
   | 'email'
   | 'phone'
+  | 'address'
   | 'password'
   | 'confirmPassword'
   | 'terms'
@@ -19,27 +23,61 @@ type Field =
 type Errors = Partial<Record<Field, string>>
 
 export function RegisterPage() {
+  const navigate = useNavigate()
   const [errors, setErrors] = useState<Errors>({})
+  const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const get = (name: string) => String(data.get(name) ?? '').trim()
     const password = String(data.get('password') ?? '')
+    const email = get('email')
 
     const next: Errors = {}
     if (!get('firstName')) next.firstName = 'Introduce tu nombre.'
     if (!get('lastName')) next.lastName = 'Introduce tus apellidos.'
-    if (!isValidEmail(get('email'))) next.email = 'Introduce un correo electrónico válido.'
+    if (!isValidEmail(email)) next.email = 'Introduce un correo electrónico válido.'
+    else if (email.length > MAX_EMAIL_LENGTH)
+      next.email = `El correo no puede superar los ${MAX_EMAIL_LENGTH} caracteres.`
     if (!get('phone')) next.phone = 'Introduce tu teléfono móvil.'
+    if (!get('address')) next.address = 'Introduce tu dirección.'
     if (!isValidPassword(password))
-      next.password = 'Al menos 8 caracteres, una mayúscula y un número.'
+      next.password = 'Entre 8 y 72 caracteres, con una mayúscula y un número.'
     if (String(data.get('confirmPassword') ?? '') !== password)
       next.confirmPassword = 'Las contraseñas no coinciden.'
     if (!data.get('terms'))
       next.terms = 'Debes aceptar las condiciones de uso y la política de privacidad.'
     setErrors(next)
-    // Sin endpoint de registro definido: aquí se conectará la creación de cuenta.
+    setFormError('')
+    if (Object.keys(next).length) return
+
+    setSubmitting(true)
+    try {
+      // El correo hace de username: así el tutor inicia sesión con su correo.
+      await register({
+        nombre: get('firstName'),
+        apellido: get('lastName'),
+        direccion: get('address'),
+        telefono: get('phone'),
+        email,
+        username: email,
+        password,
+      })
+    } catch (error) {
+      setFormError(error instanceof ApiError ? error.message : 'No se pudo crear la cuenta.')
+      setSubmitting(false)
+      return
+    }
+
+    try {
+      await login(email, password, false)
+      navigate('/inicio', { replace: true })
+    } catch {
+      // La cuenta ya existe: si el inicio automático falla, que entre desde el acceso.
+      navigate('/acceso', { replace: true })
+    }
   }
 
   return (
@@ -91,6 +129,13 @@ export function RegisterPage() {
             placeholder="+34 612 345 678"
             error={errors.phone}
           />
+          <TextField
+            label="Dirección *"
+            name="address"
+            autoComplete="street-address"
+            placeholder="Calle Mayor 12, Madrid"
+            error={errors.address}
+          />
           <div className={styles.row}>
             <TextField
               label="Contraseña *"
@@ -119,8 +164,14 @@ export function RegisterPage() {
           </div>
         </div>
 
-        <Button type="submit" icon="arrowRight">
-          Crear mi cuenta
+        {formError && (
+          <p className={styles.formError} role="alert">
+            {formError}
+          </p>
+        )}
+
+        <Button type="submit" icon="arrowRight" disabled={submitting}>
+          {submitting ? 'Creando tu cuenta…' : 'Crear mi cuenta'}
         </Button>
         <p className={styles.note}>
           <Icon name="lock" size={14} />
