@@ -10,7 +10,7 @@ import { ApiError } from '../../lib/api'
 import { fromApiDate, shortDate } from '../../utils/date'
 import { clientName, searchClients, type Client, type TempPasswordResult } from './clientsApi'
 import { NewClientDialog } from './NewClientDialog'
-import { TempPasswordDialog } from './TempPasswordDialog'
+import { CredentialsDialog } from './CredentialsDialog'
 import styles from './ClientsPage.module.css'
 
 const SEARCH_DELAY_MS = 300
@@ -145,10 +145,12 @@ export function ClientsPage() {
         />
       )}
       {created && (
-        <TempPasswordDialog
-          result={created}
+        <CredentialsDialog
           title="Tutor registrado"
-          showRecordLink
+          description={`Entrega estos datos a ${clientName(created.client)}. Al iniciar sesión tendrá que elegir su propia contraseña.`}
+          username={created.client.username}
+          password={created.tempPassword}
+          recordLink={{ to: `/personal/tutores/${created.client.clienteId}`, label: 'Ir a su ficha' }}
           onClose={() => setCreated(null)}
         />
       )}

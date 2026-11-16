@@ -5,7 +5,7 @@ import { TextField } from '../../components/ui/TextField'
 import { ApiError } from '../../lib/api'
 import { isValidEmail, MAX_EMAIL_LENGTH } from '../auth/validation'
 import { createClient, type TempPasswordResult } from './clientsApi'
-import styles from './TempPasswordDialog.module.css'
+import styles from './CredentialsDialog.module.css'
 
 type Field = 'nombre' | 'apellido' | 'telefono' | 'email'
 type Errors = Partial<Record<Field, string>>

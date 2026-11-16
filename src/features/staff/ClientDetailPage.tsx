@@ -21,7 +21,7 @@ import {
   setClientActive,
   type TempPasswordResult,
 } from './clientsApi'
-import { TempPasswordDialog } from './TempPasswordDialog'
+import { CredentialsDialog } from './CredentialsDialog'
 import styles from './ClientDetailPage.module.css'
 
 const errorText = (error: unknown, fallback: string) =>
@@ -294,9 +294,11 @@ export function ClientDetailPage() {
       )}
 
       {resetResult && (
-        <TempPasswordDialog
-          result={resetResult}
+        <CredentialsDialog
           title="Contraseña restablecida"
+          description={`Entrega estos datos a ${clientName(resetResult.client)}. Al iniciar sesión tendrá que elegir su propia contraseña.`}
+          username={resetResult.client.username}
+          password={resetResult.tempPassword}
           onClose={() => setResetResult(null)}
         />
       )}
