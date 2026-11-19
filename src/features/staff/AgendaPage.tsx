@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useAppointmentsChanged } from '../../app/InboxContext'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Badge } from '../../components/ui/Badge'
@@ -14,7 +15,6 @@ import {
   addDays,
   dayNumber,
   fullDate,
-  isSunday,
   mondayOf,
   todayIso,
   weekdayAbbr,
@@ -118,6 +118,15 @@ export function AgendaPage() {
     }
   }
 
+  // Citas creadas, canceladas o reprogramadas por otras personas llegan por SSE.
+  const refreshQuietly = useCallback(() => {
+    if (waitingForVet) return
+    loadWeek()
+      .then((byDate) => setWeek({ status: 'ready', byDate }))
+      .catch(() => undefined)
+  }, [loadWeek, waitingForVet])
+  useAppointmentsChanged(refreshQuietly)
+
   const changeStatus = async (item: AgendaItem, target: AppointmentStatus) => {
     const option = statuses.find((s) => s.status === target)
     if (!option) {
@@ -199,11 +208,7 @@ export function AgendaPage() {
                 {weekdayAbbr(d)}
                 {d === todayIso() && ' · Hoy'}
                 <small>
-                  {isSunday(d)
-                    ? 'Cerrado'
-                    : count === null
-                      ? '…'
-                      : `${count} ${count === 1 ? 'cita' : 'citas'}`}
+                  {count === null ? '…' : `${count} ${count === 1 ? 'cita' : 'citas'}`}
                 </small>
               </span>
             </button>
@@ -277,11 +282,7 @@ export function AgendaPage() {
           </div>
         ) : visible.length === 0 ? (
           <p className={styles.empty}>
-            {dayItems.length === 0
-              ? isSunday(date)
-                ? 'Domingo: la clínica está cerrada.'
-                : 'No hay citas este día.'
-              : 'Ninguna cita coincide con los filtros.'}
+            {dayItems.length === 0 ? 'No hay citas este día.' : 'Ninguna cita coincide con los filtros.'}
           </p>
         ) : (
           <div className={styles.tableWrap}>
@@ -327,7 +328,10 @@ export function AgendaPage() {
                           </small>
                         )}
                       </td>
-                      <td>{a.reason}</td>
+                      <td>
+                        {a.reason}
+                        {a.cancelReason && <small>Motivo de la cancelación: {a.cancelReason}</small>}
+                      </td>
                       <td>
                         <Badge tone={badge.tone}>{badge.label}</Badge>
                       </td>

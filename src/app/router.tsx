@@ -18,10 +18,13 @@ import { ClientsPage } from '../features/staff/ClientsPage'
 import { NewAppointmentPage } from '../features/staff/NewAppointmentPage'
 import { PanelPage } from '../features/staff/PanelPage'
 import { ReportsPage } from '../features/staff/ReportsPage'
+import { SchedulesPage } from '../features/staff/SchedulesPage'
+import { StaffNoticesPage } from '../features/staff/StaffNoticesPage'
 import { StaffPetHistoryPage } from '../features/staff/StaffPetHistoryPage'
 import { TeamPage } from '../features/staff/TeamPage'
 import { CHANGE_PASSWORD_PATH } from '../lib/session'
 import { AppDataProvider } from './AppDataContext'
+import { InboxProvider } from './InboxContext'
 import { RequireAuth } from './RequireAuth'
 
 export const router = createBrowserRouter([
@@ -41,9 +44,11 @@ export const router = createBrowserRouter([
     // Zona del tutor (rol CLIENTE): comparte mascotas, citas y notificaciones.
     element: (
       <RequireAuth roles={['CLIENTE']}>
-        <AppDataProvider>
-          <Outlet />
-        </AppDataProvider>
+        <InboxProvider>
+          <AppDataProvider>
+            <Outlet />
+          </AppDataProvider>
+        </InboxProvider>
       </RequireAuth>
     ),
     children: [
@@ -67,7 +72,9 @@ export const router = createBrowserRouter([
     path: '/personal',
     element: (
       <RequireAuth roles={['VETERINARIO', 'ADMIN']}>
-        <StaffShell />
+        <InboxProvider>
+          <StaffShell />
+        </InboxProvider>
       </RequireAuth>
     ),
     children: [
@@ -81,6 +88,8 @@ export const router = createBrowserRouter([
       { path: 'mascotas/:id', element: <StaffPetHistoryPage /> },
       { path: 'equipo', element: <TeamPage /> },
       { path: 'reportes', element: <ReportsPage /> },
+      { path: 'avisos', element: <StaffNoticesPage /> },
+      { path: 'horarios', element: <SchedulesPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/acceso" replace /> },

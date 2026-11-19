@@ -12,20 +12,15 @@ import { listUpcomingVaccines } from '../features/history/historyApi'
 import {
   buildAppointmentNotifications,
   buildVaccineNotifications,
-  liveAppointmentNotification,
   loadReadIds,
   saveReadIds,
-  type AppointmentCreatedEvent,
 } from '../features/notifications/notifications'
 import { listPets } from '../features/pets/petsApi'
-import { ApiError, apiUrl } from '../lib/api'
-import { getSession } from '../lib/session'
+import { ApiError } from '../lib/api'
 import type { AppNotification, Appointment, Pet } from '../types'
 import { todayIso } from '../utils/date'
+import { useAppointmentsChanged, useInbox } from './InboxContext'
 import { useSession } from './SessionContext'
-
-/** Estado de la conexión de notificaciones en tiempo real (SSE). */
-export type LiveStatus = 'connecting' | 'open' | 'closed'
 
 export type LoadStatus = 'loading' | 'ready' | 'error'
 
@@ -53,16 +48,16 @@ interface AppData {
   appointmentsStatus: LoadStatus
   appointmentsError: string
   reloadAppointments: () => Promise<void>
+  /** Avisos guardados (bandeja del backend) más recordatorios calculados con las citas y vacunas. */
   notifications: AppNotification[]
   unreadCount: number
+  markRead: (id: string) => void
   markAllRead: () => void
-  liveStatus: LiveStatus
-  /** Última notificación recibida en vivo, para mostrarla como aviso emergente. */
-  toast: AppNotification | null
-  dismissToast: () => void
 }
 
 const AppDataContext = createContext<AppData | null>(null)
+
+const ACTION_APPOINTMENTS = { label: 'Ver mis citas', to: '/mis-citas' }
 
 
 /**
@@ -109,11 +104,12 @@ function useRemoteList<T>(load: () => Promise<T[]>, fallbackError: string) {
 
 /**
  * Estado compartido de la zona del cliente: mascotas, citas y notificaciones. Las notificaciones
- * combinan los avisos recibidos en vivo (SSE) con avisos generados a partir de las citas, porque
- * el backend no las guarda.
+ * combinan la bandeja de avisos guardados del backend (`InboxProvider`, que debe envolver a este
+ * proveedor) con recordatorios calculados a partir de las citas y las vacunas.
  */
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const { clientId } = useSession()
+  const inbox = useInbox()
 
   const loadPets = useCallback(() => listPets(clientId), [clientId])
   const loadAppointments = useCallback(() => listAppointments(clientId), [clientId])
@@ -126,41 +122,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const loadVaccines = useCallback(() => listUpcomingVaccines(clientId), [clientId])
   const [vaccines] = useRemoteList(loadVaccines, '')
 
-  const [live, setLive] = useState<AppNotification[]>([])
-  const [liveStatus, setLiveStatus] = useState<LiveStatus>('connecting')
-  const [toast, setToast] = useState<AppNotification | null>(null)
+  // Estado "leída" de los recordatorios calculados (los avisos guardados lo llevan en el backend).
   const [readIds, setReadIds] = useState(() => loadReadIds(clientId))
-  const dismissToast = useCallback(() => setToast(null), [])
 
-  // Canal en tiempo real. EventSource no admite encabezados, así que el token va en la URL
-  // (así lo exige el backend). Se reconecta solo si la conexión se corta.
-  useEffect(() => {
-    const token = getSession()?.token
-    if (!token) return
-    const source = new EventSource(
-      apiUrl(`/integrador/notifications/connection?token=${encodeURIComponent(token)}`),
-    )
-    source.addEventListener('open', () => setLiveStatus('open'))
-    source.addEventListener('cita-creada', (event) => {
-      let data: AppointmentCreatedEvent
-      try {
-        data = JSON.parse((event as MessageEvent<string>).data) as AppointmentCreatedEvent
-      } catch {
-        return
-      }
-      const notification = liveAppointmentNotification(data)
-      setLive((list) => [notification, ...list])
-      setToast(notification)
-      // La cita puede haberla creado el personal: se refresca la lista.
-      void reloadAppointments()
-    })
-    source.addEventListener('error', () => {
-      // Sin sesión (cerrada o vencida) no tiene sentido seguir reintentando.
-      if (!getSession()) source.close()
-      setLiveStatus(source.readyState === EventSource.CLOSED ? 'closed' : 'connecting')
-    })
-    return () => source.close()
-  }, [clientId, reloadAppointments])
+  // Una cita creada, cancelada o reprogramada por otra persona (p. ej. la recepción) llega por SSE.
+  const refreshAppointments = useCallback(() => void reloadAppointments(), [reloadAppointments])
+  useAppointmentsChanged(refreshAppointments)
 
   const value = useMemo<AppData>(() => {
     const petById: AppData['petById'] = (id, fallbackName) =>
@@ -171,15 +138,19 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         age: '',
       }
     const today = todayIso()
-    const notifications = [
-      ...live,
+    // Una cancelación que ya está en la bandeja (con su motivo) no se repite como recordatorio.
+    const cancelledNotices = new Set(
+      inbox.notices.filter((n) => n.type === 'cita-cancelada' && n.agendaId).map((n) => `cita-${n.agendaId}-cancelada`),
+    )
+    const derived = [
       ...buildVaccineNotifications(vaccines.items, today),
-      ...buildAppointmentNotifications(
-        appointments.items,
-        (a) => petById(a.petId, a.petName).name,
-        today,
-      ),
-    ].map((n) => ({ ...n, read: readIds.has(n.id) }))
+      ...buildAppointmentNotifications(appointments.items, (a) => petById(a.petId, a.petName).name, today),
+    ]
+      .filter((n) => !cancelledNotices.has(n.id))
+      .map((n) => ({ ...n, read: readIds.has(n.id) }))
+    const notices = inbox.notices.map((n) => ({ ...n, action: ACTION_APPOINTMENTS }))
+    const notifications = [...notices, ...derived]
+    const derivedUnread = derived.filter((n) => !n.read).length
 
     return {
       pets: pets.items.filter((p) => p.active !== false),
@@ -193,15 +164,23 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       appointmentsError: appointments.error,
       reloadAppointments,
       notifications,
-      unreadCount: notifications.filter((n) => !n.read).length,
-      markAllRead: () => {
-        const next = new Set([...readIds, ...notifications.map((n) => n.id)])
+      unreadCount: inbox.unread + derivedUnread,
+      markRead: (id) => {
+        const notice = inbox.notices.find((n) => n.id === id)
+        if (notice) {
+          void inbox.markRead(notice.noticeId)
+          return
+        }
+        const next = new Set([...readIds, id])
         saveReadIds(clientId, next)
         setReadIds(next)
       },
-      liveStatus,
-      toast,
-      dismissToast,
+      markAllRead: () => {
+        if (inbox.unread > 0) void inbox.markAllRead()
+        const next = new Set([...readIds, ...derived.map((n) => n.id)])
+        saveReadIds(clientId, next)
+        setReadIds(next)
+      },
     }
   }, [
     clientId,
@@ -210,10 +189,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     appointments,
     reloadAppointments,
     vaccines,
-    live,
-    liveStatus,
-    toast,
-    dismissToast,
+    inbox,
     readIds,
   ])
 

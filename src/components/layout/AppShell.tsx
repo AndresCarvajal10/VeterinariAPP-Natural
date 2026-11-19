@@ -4,6 +4,7 @@ import { useAppData } from '../../app/AppDataContext'
 import { useSession } from '../../app/SessionContext'
 import { CLINIC } from '../../data/mock'
 import { Icon } from '../ui/Icon'
+import { LiveToast } from './LiveToast'
 import { Logo } from '../ui/Logo'
 import styles from './AppShell.module.css'
 
@@ -52,7 +53,7 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <LiveToast />
+      <LiveToast to="/notificaciones" label="Ver mis notificaciones" />
 
       <footer className={styles.footer}>
         <span>© 2026 Vetalia · Cuidamos de tu familia</span>
@@ -62,36 +63,6 @@ export function AppShell() {
           <a href="#privacidad">Privacidad</a>
         </span>
       </footer>
-    </div>
-  )
-}
-
-const TOAST_MS = 8000
-
-/** Aviso emergente cuando llega una notificación en tiempo real. */
-function LiveToast() {
-  const { toast, dismissToast } = useAppData()
-
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(dismissToast, TOAST_MS)
-    return () => window.clearTimeout(timer)
-  }, [toast, dismissToast])
-
-  if (!toast) return null
-  return (
-    <div className={styles.toast} role="status" aria-live="polite">
-      <Icon name="bell" size={18} />
-      <div className={styles.toastBody}>
-        <strong>{toast.title}</strong>
-        <span>{toast.body}</span>
-        <Link to="/mis-citas" onClick={dismissToast}>
-          Ver mis citas →
-        </Link>
-      </div>
-      <button type="button" className={styles.toastClose} onClick={dismissToast} aria-label="Cerrar aviso">
-        <Icon name="close" size={16} />
-      </button>
     </div>
   )
 }

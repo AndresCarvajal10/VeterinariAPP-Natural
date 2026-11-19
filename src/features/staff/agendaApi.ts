@@ -20,6 +20,8 @@ export interface AgendaItem {
   clientPhone: string
   petId: string
   petName: string
+  /** Motivo de la cancelación (CIT-07), si lo dejaron. */
+  cancelReason?: string
 }
 
 interface ApiAgendaItem {
@@ -34,6 +36,7 @@ interface ApiAgendaItem {
   clienteTelefono: string | null
   mascotaId: number
   mascotaNombre: string | null
+  motivoCancelacion?: string | null
 }
 
 /** Estado de cita con el id que tiene en esta base de datos (los ids cambian entre bases). */
@@ -62,6 +65,7 @@ const toItem = (a: ApiAgendaItem): AgendaItem => {
     clientPhone: a.clienteTelefono?.trim() || '',
     petId: String(a.mascotaId),
     petName: a.mascotaNombre?.trim() || 'Mascota',
+    cancelReason: a.motivoCancelacion?.trim() || undefined,
   }
 }
 

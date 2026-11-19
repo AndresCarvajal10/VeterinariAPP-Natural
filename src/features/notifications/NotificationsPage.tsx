@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppData } from '../../app/AppDataContext'
+import { useInbox } from '../../app/InboxContext'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Button } from '../../components/ui/Button'
@@ -10,6 +11,7 @@ import { Tabs } from '../../components/ui/Tabs'
 import type { AppNotification } from '../../types'
 import { dayAndMonth, todayIso } from '../../utils/date'
 import { joinNames } from '../../utils/text'
+import { NoticePreferences } from './NoticePreferences'
 import styles from './NotificationsPage.module.css'
 
 type Filter = 'todas' | 'sin-leer' | 'citas' | 'cuidados'
@@ -31,19 +33,20 @@ export function NotificationsPage() {
   const {
     notifications,
     unreadCount,
+    markRead,
     markAllRead,
-    liveStatus,
     pets,
     appointmentsStatus,
     appointmentsError,
     reloadAppointments,
   } = useAppData()
   const { tutor } = useSession()
+  const { liveStatus } = useInbox()
   const [filter, setFilter] = useState<Filter>('todas')
   const today = todayIso()
 
   const groups = [
-    { id: 'ahora', label: 'Recibidas ahora' },
+    { id: 'avisos', label: 'Avisos de tus citas' },
     { id: 'hoy', label: `Hoy · ${dayAndMonth(today)}` },
     { id: 'proximas', label: 'Próximas citas' },
     { id: 'recientes', label: 'Cambios recientes' },
@@ -129,8 +132,15 @@ export function NotificationsPage() {
                           </span>
                         </div>
                         <p>{n.body}</p>
-                        {n.action?.to && <Link to={n.action.to}>{n.action.label} →</Link>}
-                        {n.action?.href && <a href={n.action.href}>{n.action.label} →</a>}
+                        <div className={styles.links}>
+                          {n.action?.to && <Link to={n.action.to}>{n.action.label} →</Link>}
+                          {n.action?.href && <a href={n.action.href}>{n.action.label} →</a>}
+                          {!n.read && (
+                            <button type="button" className={styles.markRead} onClick={() => markRead(n.id)}>
+                              Marcar como leída
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </li>
                   ))}
@@ -162,7 +172,7 @@ export function NotificationsPage() {
             </small>
           </Card>
 
-          {/* El backend aún no guarda preferencias ni envía correos: se explica cómo funcionan los avisos. */}
+          {/* El backend guarda los avisos y las preferencias, pero aún no envía correos. */}
           <Card className={styles.prefs}>
             <h2>Cómo te avisamos</h2>
             <p className={styles.live}>
@@ -170,10 +180,12 @@ export function NotificationsPage() {
               {LIVE_LABEL[liveStatus]}
             </p>
             <p className={styles.muted}>
-              Mientras tengas Vetalia abierto, te avisamos al momento cuando se registra una cita
-              para tus mascotas. Los recordatorios se basan en tus citas de las próximas dos
-              semanas.
+              Guardamos los avisos de tus citas (agendadas, canceladas o reprogramadas) para que los
+              veas aunque no estuvieras conectado. Los recordatorios se basan en tus citas de las
+              próximas dos semanas y en las vacunas pendientes.
             </p>
+            <hr />
+            <NoticePreferences />
             <hr />
             <p className={styles.muted}>Correo de contacto</p>
             <strong className={styles.email}>{tutor.email}</strong>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/SessionContext'
 import { PageHeader } from '../../components/layout/PageHeader'
@@ -51,6 +51,8 @@ export function NewAppointmentPage() {
   const [notes, setNotes] = useState('')
   const [date, setDate] = useState<string | null>(null)
   const [time, setTime] = useState<string | null>(null)
+  const [minutes, setMinutes] = useState(APPOINTMENT_MINUTES)
+  const onDuration = useCallback((m: number) => setMinutes(m), [])
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
 
@@ -255,7 +257,10 @@ export function NewAppointmentPage() {
                   label="Veterinario/a *"
                   value={selectedVetId}
                   disabled={vets.length === 0}
-                  onChange={(e) => setVetId(e.target.value)}
+                  onChange={(e) => {
+                    setVetId(e.target.value)
+                    setTime(null)
+                  }}
                 >
                   {vets.length === 0 && <option value="">Cargando…</option>}
                   {vets.map((v) => (
@@ -286,7 +291,13 @@ export function NewAppointmentPage() {
                   setTime(null)
                 }}
               />
-              <TimeSlots date={date} value={time} onChange={setTime} />
+              <TimeSlots
+                vetId={selectedVetId}
+                date={date}
+                value={time}
+                onChange={setTime}
+                onDuration={onDuration}
+              />
             </Card>
           )}
         </div>
@@ -317,7 +328,7 @@ export function NewAppointmentPage() {
               </li>
               <li>
                 <Icon name="clock" size={16} />
-                {time ? `${time}–${addMinutes(time, APPOINTMENT_MINUTES)}` : 'Elige una hora'}
+                {time ? `${time}–${addMinutes(time, minutes)}` : 'Elige una hora'}
               </li>
             </ul>
           </Card>

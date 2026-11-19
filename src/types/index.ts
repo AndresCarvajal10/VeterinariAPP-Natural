@@ -43,6 +43,8 @@ export interface Appointment {
   end: string
   clinic: string
   status: AppointmentStatus
+  /** Motivo indicado al cancelar, si lo hay. */
+  cancelReason?: string
 }
 
 export interface Service {
@@ -76,8 +78,8 @@ export interface AppNotification {
   body: string
   /** Etiqueta de hora ya formateada, ej. "Hoy · 08:30" */
   timeLabel: string
-  /** ahora: recibidas en vivo; hoy: citas de hoy; proximas: próximas citas; recientes: cambios pasados. */
-  group: 'ahora' | 'hoy' | 'proximas' | 'recientes'
+  /** avisos: guardados por el backend; hoy: citas de hoy; proximas: próximas citas; recientes: cambios pasados. */
+  group: 'avisos' | 'hoy' | 'proximas' | 'recientes'
   read: boolean
   action?: { label: string; to?: string; href?: string }
 }

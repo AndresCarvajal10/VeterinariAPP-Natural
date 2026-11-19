@@ -51,6 +51,10 @@ export function AppointmentCard({ appointment, onCancel }: AppointmentCardProps)
         </li>
       </ul>
 
+      {appointment.status === 'cancelada' && appointment.cancelReason && (
+        <p className={styles.muted}>Motivo de la cancelación: {appointment.cancelReason}</p>
+      )}
+
       <div className={styles.foot}>
         <span className={styles.muted}>
           {appointment.code} · Tutor: {tutor.firstName} {tutor.lastName}

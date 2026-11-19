@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAppData } from '../../app/AppDataContext'
 import { useSession } from '../../app/SessionContext'
@@ -15,7 +15,7 @@ import { ApiError } from '../../lib/api'
 import { longDate, todayIso } from '../../utils/date'
 import type { Appointment, Pet, Vet } from '../../types'
 import { PetsStatusCard } from '../pets/PetsStatusCard'
-import { listVets, rescheduleAppointment, scheduleAppointment } from './appointmentsApi'
+import { APPOINTMENT_MINUTES, listVets, rescheduleAppointment, scheduleAppointment } from './appointmentsApi'
 import { BookingSummary } from './BookingSummary'
 import { DateStrip } from './DateStrip'
 import { isUpcoming } from './status'
@@ -80,7 +80,10 @@ function AppointmentForm({ appointment }: { appointment?: Appointment }) {
   const [serviceId, setServiceId] = useState(services[0].id)
   const [vetId, setVetId] = useState<string | null>(null)
   const [date, setDate] = useState<string | null>(appointment?.date ?? null)
-  const [time, setTime] = useState<string | null>(appointment?.start ?? null)
+  // Al reprogramar se elige una hora nueva entre las libres (la actual está ocupada por la propia cita).
+  const [time, setTime] = useState<string | null>(null)
+  const [minutes, setMinutes] = useState(APPOINTMENT_MINUTES)
+  const onDuration = useCallback((m: number) => setMinutes(m), [])
   const [notes, setNotes] = useState('')
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -231,7 +234,10 @@ function AppointmentForm({ appointment }: { appointment?: Appointment }) {
                   label="Veterinario/a *"
                   value={selectedVetId}
                   disabled={vets.length === 0 && !editing}
-                  onChange={(e) => setVetId(e.target.value)}
+                  onChange={(e) => {
+                    setVetId(e.target.value)
+                    setTime(null)
+                  }}
                 >
                   {offerKeepVet ? (
                     <option value="">
@@ -258,7 +264,7 @@ function AppointmentForm({ appointment }: { appointment?: Appointment }) {
             <p className={styles.hint}>
               {editing
                 ? 'La mascota y el motivo no se pueden cambiar. Si lo necesitas, cancela esta cita y reserva una nueva.'
-                : 'Solo puedes reservar para tus mascotas activas · Duración de la visita: 30 min.'}
+                : `Solo puedes reservar para tus mascotas activas · Duración de la visita: ${minutes} min.`}
             </p>
           </Card>
 
@@ -274,7 +280,13 @@ function AppointmentForm({ appointment }: { appointment?: Appointment }) {
                 setTime(null)
               }}
             />
-            <TimeSlots date={date} value={time} onChange={setTime} />
+            <TimeSlots
+              vetId={selectedVetId || appointment?.vetId || ''}
+              date={date}
+              value={time}
+              onChange={setTime}
+              onDuration={onDuration}
+            />
           </Card>
 
           {!editing && (
@@ -297,6 +309,7 @@ function AppointmentForm({ appointment }: { appointment?: Appointment }) {
           date={date}
           time={time}
           price={price}
+          minutes={minutes}
           tip={
             editing
               ? {

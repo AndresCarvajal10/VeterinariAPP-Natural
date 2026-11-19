@@ -1,6 +1,6 @@
 import type { AppNotification, Appointment } from '../../types'
 import type { Vaccine } from '../history/historyApi'
-import { addDays, longDate, nowTime, shortDate } from '../../utils/date'
+import { addDays, longDate, shortDate } from '../../utils/date'
 import { byDateAsc, isPending } from '../appointments/status'
 
 /** Días hacia delante (próximas citas) y hacia atrás (cambios recientes) que se notifican. */
@@ -11,8 +11,8 @@ const withVet = (a: Appointment) => (a.vetName ? ` con ${a.vetName}` : '')
 const ACTION_APPOINTMENTS = { label: 'Ver mis citas', to: '/mis-citas' }
 
 /**
- * El backend no guarda notificaciones: se generan a partir de las citas reales del cliente.
- * Los ids son estables (cita + estado) para que el estado "leída" se conserve entre visitas
+ * Recordatorios calculados a partir de las citas reales del cliente (el backend solo guarda los
+ * avisos de cita creada, cancelada o reprogramada). Los ids son estables (cita + estado) para que el estado "leída" se conserve entre visitas
  * y una cita que cambia de estado vuelva a avisar.
  */
 export function buildAppointmentNotifications(
@@ -67,7 +67,7 @@ export function buildAppointmentNotifications(
           kind: 'cita',
           icon: 'calendarX',
           title: `La cita de ${pet} se canceló`,
-          body: `${a.reason} del ${when}. Puedes reservar una nueva cuando quieras.`,
+          body: `${a.reason} del ${when}.${a.cancelReason ? ` Motivo: ${a.cancelReason}.` : ''} Puedes reservar una nueva cuando quieras.`,
           timeLabel: shortDate(a.date),
           group: 'recientes',
           action: { label: 'Reservar una cita', to: '/reservar' },
@@ -127,32 +127,6 @@ export function buildVaccineNotifications(vaccines: Vaccine[], today: string): A
         action: { label: 'Reservar una cita', to: '/reservar' },
       }
     })
-}
-
-/** Contenido del evento SSE `cita-creada`: los mismos formatos que se envían al agendar. */
-export interface AppointmentCreatedEvent {
-  description: string
-  /** yyyyMMdd */
-  fecha: string
-  /** HHmmss */
-  hora: string
-}
-
-/** Notificación para una cita registrada mientras el cliente tiene la app abierta. */
-export function liveAppointmentNotification(event: AppointmentCreatedEvent): AppNotification {
-  const date = `${event.fecha.slice(0, 4)}-${event.fecha.slice(4, 6)}-${event.fecha.slice(6, 8)}`
-  const time = `${event.hora.slice(0, 2)}:${event.hora.slice(2, 4)}`
-  return {
-    id: `live-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    kind: 'cita',
-    icon: 'checkCircle',
-    title: 'Nueva cita registrada',
-    body: `${event.description} · ${longDate(date)} a las ${time}.`,
-    timeLabel: `Ahora · ${nowTime()}`,
-    group: 'ahora',
-    read: false,
-    action: ACTION_APPOINTMENTS,
-  }
 }
 
 /** Ids de notificaciones leídas, guardados en este navegador para cada cliente. */

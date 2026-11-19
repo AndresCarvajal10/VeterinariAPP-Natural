@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { PetAvatar } from '../../components/ui/PetAvatar'
 import { Select } from '../../components/ui/Select'
+import { Textarea } from '../../components/ui/Textarea'
 import { useAppData } from '../../app/AppDataContext'
 import { useSession } from '../../app/SessionContext'
 import { ApiError } from '../../lib/api'
@@ -16,15 +17,22 @@ interface CancelDialogProps {
   onClose: () => void
 }
 
-/**
- * Opciones provisionales: el diseño muestra un selector de motivo sin listar valores.
- * El backend todavía no guarda el motivo de cancelación, así que no se envía.
- */
-const REASONS = ['Prefiero no indicarlo', 'Cambio de planes', 'Otro motivo']
+/** El diseño muestra un selector de motivo; el backend lo guarda como texto libre (CIT-07). */
+const NO_REASON = 'Prefiero no indicarlo'
+const OTHER = 'Otro motivo'
+const REASONS = [
+  NO_REASON,
+  'Cambio de planes',
+  'Mi mascota ya se encuentra bien',
+  'No puedo asistir a esa hora',
+  OTHER,
+]
+const MAX_REASON = 500
 
 export function CancelDialog({ appointment, onClose }: CancelDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [reason, setReason] = useState(REASONS[0])
+  const [otherReason, setOtherReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const { petById, reloadAppointments } = useAppData()
@@ -35,7 +43,8 @@ export function CancelDialog({ appointment, onClose }: CancelDialogProps) {
     setBusy(true)
     setError('')
     try {
-      await cancelAppointment(clientId, appointment.id)
+      const motivo = reason === OTHER ? otherReason : reason === NO_REASON ? '' : reason
+      await cancelAppointment(clientId, appointment.id, motivo)
       await reloadAppointments()
       onClose()
     } catch (err) {
@@ -110,6 +119,14 @@ export function CancelDialog({ appointment, onClose }: CancelDialogProps) {
           <option key={r}>{r}</option>
         ))}
       </Select>
+      {reason === OTHER && (
+        <Textarea
+          label="Cuéntanos el motivo (opcional)"
+          value={otherReason}
+          maxLength={MAX_REASON}
+          onChange={(e) => setOtherReason(e.target.value)}
+        />
+      )}
 
       {/* El backend no envía correos todavía: no se promete un aviso por email. */}
       <p className={styles.mail}>

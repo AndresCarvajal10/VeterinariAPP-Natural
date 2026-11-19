@@ -237,3 +237,20 @@
 .closed {
   background: var(--color-danger);
 }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.markRead {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}

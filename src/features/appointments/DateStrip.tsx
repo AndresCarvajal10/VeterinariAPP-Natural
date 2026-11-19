@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addDays, dayNumber, isSunday, monthYear, todayIso, weekdayAbbr } from '../../utils/date'
+import { addDays, dayNumber, monthYear, todayIso, weekdayAbbr } from '../../utils/date'
 import { Icon } from '../../components/ui/Icon'
 import styles from './DateStrip.module.css'
 
@@ -8,7 +8,7 @@ interface DateStripProps {
   onChange: (iso: string) => void
 }
 
-/** Franja de 7 días con navegación semanal. Los domingos están cerrados (según el diseño). */
+/** Franja de 7 días con navegación semanal. Qué días se atiende lo decide el horario del backend. */
 export function DateStrip({ value, onChange }: DateStripProps) {
   const today = todayIso()
   const [weekStart, setWeekStart] = useState(value && value > today ? value : today)
@@ -39,22 +39,18 @@ export function DateStrip({ value, onChange }: DateStripProps) {
       </div>
 
       <div className={styles.days} role="group" aria-label="Elige un día">
-        {days.map((iso) => {
-          const closed = isSunday(iso)
-          return (
-            <button
-              key={iso}
-              type="button"
-              className={styles.day}
-              aria-pressed={iso === value}
-              disabled={closed}
-              onClick={() => onChange(iso)}
-            >
-              <small>{weekdayAbbr(iso)}</small>
-              <strong>{dayNumber(iso)}</strong>
-            </button>
-          )
-        })}
+        {days.map((iso) => (
+          <button
+            key={iso}
+            type="button"
+            className={styles.day}
+            aria-pressed={iso === value}
+            onClick={() => onChange(iso)}
+          >
+            <small>{weekdayAbbr(iso)}</small>
+            <strong>{dayNumber(iso)}</strong>
+          </button>
+        ))}
       </div>
     </div>
   )

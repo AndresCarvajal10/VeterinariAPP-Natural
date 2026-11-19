@@ -17,6 +17,8 @@ interface BookingSummaryProps {
   time: string | null
   /** Importe orientativo del servicio, si se conoce. */
   price?: number
+  /** Duración de la cita en minutos (parámetro del backend). */
+  minutes?: number
   tip: { title: string; text: string }
 }
 
@@ -28,6 +30,7 @@ export function BookingSummary({
   date,
   time,
   price,
+  minutes = APPOINTMENT_MINUTES,
   tip,
 }: BookingSummaryProps) {
   const { tutor } = useSession()
@@ -37,7 +40,7 @@ export function BookingSummary({
     {
       icon: 'clock',
       text: time
-        ? `${time}–${addMinutes(time, APPOINTMENT_MINUTES)} · ${APPOINTMENT_MINUTES} minutos`
+        ? `${time}–${addMinutes(time, minutes)} · ${minutes} minutos`
         : 'Elige una hora',
     },
     { icon: 'stethoscope', text: vetName || 'Elige un veterinario' },

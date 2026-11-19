@@ -1,9 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { useInbox } from '../../app/InboxContext'
 import { useSession } from '../../app/SessionContext'
 import { CLINIC } from '../../data/mock'
 import { fullDate, todayIso } from '../../utils/date'
 import { Icon } from '../ui/Icon'
 import { Logo } from '../ui/Logo'
+import { LiveToast } from './LiveToast'
 import styles from './StaffShell.module.css'
 
 const ROLE_LABEL = { ADMIN: 'Administración', VETERINARIO: 'Veterinario/a', CLIENTE: 'Tutor' } as const
@@ -14,6 +16,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 /** Estructura de la zona del personal (veterinarios y administración), según el diseño. */
 export function StaffShell() {
   const { user, tutor, logout } = useSession()
+  const { unread } = useInbox()
   const initials = `${tutor.firstName.charAt(0)}${tutor.lastName.charAt(0)}`.toUpperCase()
 
   return (
@@ -34,6 +37,15 @@ export function StaffShell() {
             <Icon name="calendarDays" size={18} />
             Agenda
           </NavLink>
+          <NavLink to="/personal/avisos" className={navClass}>
+            <Icon name="bell" size={18} />
+            Avisos
+            {unread > 0 && (
+              <span className={styles.count} aria-label={`${unread} sin leer`}>
+                {unread}
+              </span>
+            )}
+          </NavLink>
           <NavLink to="/personal/tutores" className={navClass}>
             <Icon name="user" size={18} />
             Tutores
@@ -41,6 +53,10 @@ export function StaffShell() {
           <NavLink to="/personal/reportes" className={navClass}>
             <Icon name="clipboard" size={18} />
             Reportes
+          </NavLink>
+          <NavLink to="/personal/horarios" className={navClass}>
+            <Icon name="clock" size={18} />
+            Horarios
           </NavLink>
           {user.role === 'ADMIN' && (
             <NavLink to="/personal/equipo" className={navClass}>
@@ -75,6 +91,7 @@ export function StaffShell() {
         <main className={styles.content}>
           <Outlet />
         </main>
+        <LiveToast to="/personal/avisos" label="Ver mis avisos" />
       </div>
     </div>
   )

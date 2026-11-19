@@ -4,7 +4,10 @@ import type { Appointment, Vet } from '../../types'
 import { addMinutes, fromApiDate, fromApiTime, toApiDate, toApiTime } from '../../utils/date'
 import { statusFromDescription } from './status'
 
-/** Duración de una cita: el backend reserva bloques de 30 minutos por veterinario. */
+/**
+ * Duración por defecto de una cita. La real es un parámetro del backend
+ * (`duracion_cita_minutos`) y llega con las horas libres (`getAvailability`).
+ */
 export const APPOINTMENT_MINUTES = 30
 
 const NO_APPOINTMENTS_MESSAGE = 'El usuario no tiene citas agendadas'
@@ -21,6 +24,7 @@ interface ApiAppointment {
   /** null si la cita no tiene veterinario. */
   medicoId: number | null
   nombreVeterinario: string | null
+  motivoCancelacion?: string | null
 }
 
 interface ApiSelectors {
@@ -54,6 +58,7 @@ function toAppointment(a: ApiAppointment): Appointment {
     end: addMinutes(start, APPOINTMENT_MINUTES),
     clinic: CLINIC,
     status: statusFromDescription(a.estado),
+    cancelReason: a.motivoCancelacion?.trim() || undefined,
   }
 }
 
@@ -102,11 +107,48 @@ export async function rescheduleAppointment(
   })
 }
 
-export async function cancelAppointment(clientId: number, appointmentId: string): Promise<void> {
+/** El motivo es opcional (máximo 500 caracteres) y se guarda con la cita. */
+export async function cancelAppointment(
+  clientId: number,
+  appointmentId: string,
+  reason?: string,
+): Promise<void> {
   await apiRequest<ApiEnvelope<boolean>>('/integrador/agendaCita/cancelledAppointment', {
     method: 'PATCH',
-    body: { idCliente: clientId, idAppointment: Number(appointmentId) },
+    body: {
+      idCliente: clientId,
+      idAppointment: Number(appointmentId),
+      ...(reason?.trim() ? { motivo: reason.trim().slice(0, 500) } : {}),
+    },
   })
+}
+
+/** Horas en las que se puede agendar con un veterinario un día (sin ocupadas ni pasadas). */
+export interface Availability {
+  /** HH:mm */
+  slots: string[]
+  minutes: number
+}
+
+const NO_SCHEDULE_MESSAGE = 'No hay horarios de atencion configurados'
+
+export async function getAvailability(vetId: string, date: string): Promise<Availability> {
+  try {
+    const res = await apiRequest<ApiEnvelope<{ duracionMinutos: number; horarios: string[] | null }>>(
+      '/integrador/agendaCita/availability',
+      { query: { medicoId: vetId, fecha: toApiDate(date) } },
+    )
+    return {
+      slots: (res.responseObj.horarios ?? []).map((h) => h.slice(0, 5)),
+      minutes: res.responseObj.duracionMinutos || APPOINTMENT_MINUTES,
+    }
+  } catch (error) {
+    // Sin ningún horario configurado en la clínica no hay horas que ofrecer.
+    if (error instanceof ApiError && error.message.startsWith(NO_SCHEDULE_MESSAGE)) {
+      return { slots: [], minutes: APPOINTMENT_MINUTES }
+    }
+    throw error
+  }
 }
 
 /** Veterinarios activos (la lista de selección solo trae los activos). */
